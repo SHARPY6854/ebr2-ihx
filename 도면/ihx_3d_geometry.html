@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EBR-II IHX 3D 절개 구조 및 단면 탐색기</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --fg: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --border: #334155;
+        --fg: #f8fafc;
+        --muted: #94a3b8;
+        --primary: #3b82f6;
+        --primary-fg: #ffffff;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      user-select: none;
+    }
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    button {
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      transition: all 0.15s ease;
+    }
+    button.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 820px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    .canvas-box {
+      position: relative;
+      height: 520px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    canvas:active { cursor: grabbing; }
+    .hint {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 5px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .side {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .focus-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .focus-btn {
+      text-align: left;
+      width: 100%;
+    }
+    .focus-btn.active {
+      background: var(--card);
+      color: var(--fg);
+      border: 2px solid var(--primary);
+    }
+    .info-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+    .info-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      font-size: 14.5px;
+    }
+    .info-desc { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="title">EBR-II 중간열교환기(IHX) 3D 절개 모델 및 단면 탐색기</div>
+      <div class="tabs">
+        <button class="view-btn active" data-view="3d">3D 절개 렌더링 (드래그 회전)</button>
+        <button class="view-btn" data-view="elev">정면 단면도 (3.137 m vs 2.567 m)</button>
+        <button class="view-btn" data-view="top">위에서 본 수평 단면</button>
+      </div>
+      <label style="font-size:13px; color:var(--muted); display:flex; align-items:center; gap:6px; cursor:pointer;">
+        <input id="chk-flow" type="checkbox" checked /> 유동 입자 애니메이션
+      </label>
+    </div>
+
+    <div class="main-grid">
+      <div class="canvas-box">
+        <canvas id="scene"></canvas>
+        <div id="drag-hint" class="hint">마우스로 좌우, 상하 드래그하여 3D 회전</div>
+      </div>
+
+      <div class="side">
+        <div class="focus-list">
+          <div style="font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:2px;">부위별 하이라이트 선택</div>
+          <button class="focus-btn active" data-focus="all">1. 전체 구조 + 대향류 흐름</button>
+          <button class="focus-btn" data-focus="active">2. 왜 2.567 m 인가? (옆문 입출구)</button>
+          <button class="focus-btn" data-focus="primary">3. 1차측 나트륨 경로 (튜브 바깥)</button>
+          <button class="focus-btn" data-focus="secondary">4. 2차측 나트륨 경로 (중앙관 + 튜브 안)</button>
+          <button class="focus-btn" data-focus="grid">5. 80층 격자 분할 (N = 80) 보기</button>
+        </div>
+
+        <div class="info-card">
+          <div id="info-title" class="info-title">전체 구조: 도넛형 직관 대향류 열교환기</div>
+          <div id="info-desc" class="info-desc">
+            바깥 원통(내경 1.295 m) 한가운데로 굵은 중앙관(외경 0.324 m)이 바닥까지 내려가고, 그 사이 도넛 모양 공간에 얇은 파이프 3,026개가 세로로 꽂혀 있습니다. 전체 통은 차가운 1차 저온풀 수조 속에 잠겨 있습니다.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('scene');
+      const ctx = canvas.getContext('2d');
+      const dragHint = document.getElementById('drag-hint');
+      const chkFlow = document.getElementById('chk-flow');
+      const infoTitle = document.getElementById('info-title');
+      const infoDesc = document.getElementById('info-desc');
+
+      let currentView = '3d';
+      let currentFocus = 'all';
+      let animFlow = true;
+      let yaw = -0.58;
+      let pitch = 0.24;
+      let dragging = false;
+      let lastX = 0, lastY = 0;
+
+      const Z = {
+        botBowl: 1.559,
+        tsBotLow: 2.232,
+        tsBotTop: 2.308,
+        outWin: 2.372,
+        inWin: 4.939,
+        tsTopLow: 5.293,
+        tsTopHigh: 5.369,
+        topDome: 5.950,
+        pipeTop: 6.350
+      };
+      const R_CASING = 0.6475;
+      const R_CENTER = 0.162;
+
+      const INFO_MAP = {
+        all: {
+          title: '전체 구조: 도넛형 직관 대향류 열교환기',
+          desc: '바깥 원통(내경 1.295 m) 한가운데로 굵은 중앙관(외경 0.324 m)이 바닥까지 내려가고, 그 사이 도넛 모양 공간에 얇은 파이프 3,026개가 세로로 꽂혀 있습니다. 전체 통은 차가운 1차 저온풀 수조 속에 잠겨 있습니다.'
+        },
+        active: {
+          title: '왜 3.137 m가 아니라 2.567 m(active)인가?',
+          desc: '파이프는 위아래 관판 사이(5.369 ~ 2.232 m, 총 3.137 m)에 꽂혀 있지만, 1차측 나트륨은 맨 위가 막혀 있어 옆구리 Z-pipe 창(4.939 m)으로 들어와 하단 옆창(2.372 m)으로 빠져나갑니다. 그래서 위쪽 0.43 m는 흐름이 거의 없는 정체 구간이고, 실제 맞교환 길이는 2.567 m입니다.'
+        },
+        primary: {
+          title: '1차측 경로 (빨강 -> 주황 -> 하늘, 파이프 바깥)',
+          desc: '노심에서 450 °C로 데워진 나트륨이 Z-pipe(4.939 m)를 통해 옆으로 들어온 뒤, 3,026개 파이프 바깥 틈새를 타고 아래로 내려가며 열을 뺏기고 351 °C로 식어 하단 옆창(2.372 m)을 통해 저온풀로 나갑니다.'
+        },
+        secondary: {
+          title: '2차측 경로 (파랑 -> 주황, 중앙관 + 파이프 안)',
+          desc: '차가운 2차측 나트륨(301 °C)이 한가운데 중앙관을 타고 맨 바닥 반구 공간(1.559 m)까지 곧장 내려간 뒤, 180도 유턴하여 3,026개 파이프 안쪽을 타고 위로 올라오며 445 °C로 뜨거워져 꼭대기 출구관으로 나갑니다.'
+        },
+        grid: {
+          title: '80층 노달라이제이션 (N = 80)',
+          desc: '실제 열교환이 일어나는 알짜 구간(4.939 ~ 2.372 m, 길이 2.567 m)을 위에서 아래로 똑같이 80층(한 층 두께 3.2 cm)으로 쪼개어 각 층의 [1차측 - 파이프 벽 - 2차측] 온도를 계산합니다.'
+        }
+      };
+
+      function isLightMode() {
+        return !window.matchMedia('(prefers-color-scheme: dark)').matches;
+      }
+
+      const priParticles = [];
+      const secParticles = [];
+      for (let i = 0; i < 48; i++) {
+        priParticles.push({ u: Math.random(), ang: -0.35 + Math.random() * 2.5, rad: 0.23 + Math.random() * 0.36 });
+        secParticles.push({ u: Math.random(), ang: -0.3 + Math.random() * 2.4, rad: 0.24 + Math.random() * 0.35 });
+      }
+
+      const repTubes = [];
+      [0.25, 0.36, 0.47, 0.57].forEach((rr, rIdx) => {
+        const count = 10 + rIdx * 4;
+        for (let k = 0; k < count; k++) {
+          const th = (k / count) * Math.PI * 2;
+          if (th > -1.05 && th < 0.35) continue;
+          repTubes.push({ r: rr, th });
+        }
+      });
+
+      document.querySelectorAll('.view-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentView = btn.dataset.view;
+          document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b === btn));
+          dragHint.style.display = currentView === '3d' ? 'block' : 'none';
+        });
+      });
+
+      document.querySelectorAll('.focus-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentFocus = btn.dataset.focus;
+          document.querySelectorAll('.focus-btn').forEach(b => b.classList.toggle('active', b === btn));
+          infoTitle.textContent = INFO_MAP[currentFocus].title;
+          infoDesc.textContent = INFO_MAP[currentFocus].desc;
+        });
+      });
+
+      chkFlow.addEventListener('change', () => { animFlow = chkFlow.checked; });
+
+      canvas.addEventListener('pointerdown', e => {
+        if (currentView !== '3d') return;
+        dragging = true; lastX = e.clientX; lastY = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+      });
+      canvas.addEventListener('pointermove', e => {
+        if (!dragging || currentView !== '3d') return;
+        yaw += (e.clientX - lastX) * 0.009;
+        pitch = Math.max(-0.35, Math.min(0.75, pitch + (e.clientY - lastY) * 0.007));
+        lastX = e.clientX; lastY = e.clientY;
+      });
+      canvas.addEventListener('pointerup', () => { dragging = false; });
+      canvas.addEventListener('pointercancel', () => { dragging = false; });
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.max(10, Math.floor(rect.width * dpr));
+        const h = Math.max(10, Math.floor(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+        return { w: rect.width, h: rect.height, dpr };
+      }
+
+      function project3D(x, y, z, cx, cy, scale) {
+        const zRel = (z - 3.92) * 0.62;
+        const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+        const x1 = x * cosY - y * sinY;
+        const y1 = x * sinY + y * cosY;
+        const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+        const y2 = y1 * cosP - zRel * sinP;
+        const z2 = y1 * sinP + zRel * cosP;
+        const persp = 4.6 / (4.6 + y2 * 0.35);
+        return { sx: cx + x1 * scale * persp, sy: cy - z2 * scale * persp, depth: y2 };
+      }
+
+      function drawCylinderArc3D(r, zBot, zTop, thStart, thEnd, segs, cx, cy, scale, fillTop, strokeCol, alpha) {
+        ctx.save(); ctx.globalAlpha = alpha;
+        for (let i = 0; i < segs; i++) {
+          const t0 = thStart + (thEnd - thStart) * (i / segs);
+          const t1 = thStart + (thEnd - thStart) * ((i + 1) / segs);
+          const p00 = project3D(r * Math.cos(t0), r * Math.sin(t0), zBot, cx, cy, scale);
+          const p01 = project3D(r * Math.cos(t1), r * Math.sin(t1), zBot, cx, cy, scale);
+          const p11 = project3D(r * Math.cos(t1), r * Math.sin(t1), zTop, cx, cy, scale);
+          const p10 = project3D(r * Math.cos(t0), r * Math.sin(t0), zTop, cx, cy, scale);
+          const shade = 0.72 + 0.28 * Math.sin((t0 + t1) * 0.5 + yaw);
+          ctx.beginPath();
+          ctx.moveTo(p00.sx, p00.sy); ctx.lineTo(p01.sx, p01.sy);
+          ctx.lineTo(p11.sx, p11.sy); ctx.lineTo(p10.sx, p10.sy);
+          ctx.closePath();
+          ctx.fillStyle = fillTop(shade); ctx.fill();
+          if (strokeCol && (i === 0 || i === segs - 1)) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 1; ctx.stroke(); }
+        }
+        ctx.restore();
+      }
+
+      function drawRingCap3D(rIn, rOut, zVal, thStart, thEnd, segs, cx, cy, scale, fillCol, strokeCol, alpha) {
+        ctx.save(); ctx.globalAlpha = alpha; ctx.beginPath();
+        for (let i = 0; i <= segs; i++) {
+          const t = thStart + (thEnd - thStart) * (i / segs);
+          const p = project3D(rOut * Math.cos(t), rOut * Math.sin(t), zVal, cx, cy, scale);
+          if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+        }
+        for (let i = segs; i >= 0; i--) {
+          const t = thStart + (thEnd - thStart) * (i / segs);
+          const p = project3D(rIn * Math.cos(t), rIn * Math.sin(t), zVal, cx, cy, scale);
+          ctx.lineTo(p.sx, p.sy);
+        }
+        ctx.closePath(); ctx.fillStyle = fillCol; ctx.fill();
+        if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 1.1; ctx.stroke(); }
+        ctx.restore();
+      }
+
+      function drawCallout(px, py, lx, ly, text, subtext, color, alignRight, light) {
+        ctx.save();
+        ctx.strokeStyle = color; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(lx, ly); ctx.stroke();
+        ctx.font = '600 12px sans-serif';
+        ctx.textAlign = alignRight ? 'right' : 'left';
+        const tx = alignRight ? lx - 5 : lx + 5;
+        ctx.fillStyle = light ? '#111827' : '#f3f4f6';
+        ctx.fillText(text, tx, ly - (subtext ? 2 : -4));
+        if (subtext) {
+          ctx.font = '11px sans-serif';
+          ctx.fillStyle = light ? '#4b5563' : '#9ca3af';
+          ctx.fillText(subtext, tx, ly + 13);
+        }
+        ctx.restore();
+      }
+
+      function render3D(w, h, light, tSec) {
+        const cx = w * 0.50, cy = h * 0.51, scale = Math.min(w, h) * 0.31;
+        const thA = 0.35, thB = Math.PI * 2 - 1.05;
+
+        const poolGrad = ctx.createLinearGradient(0, h * 0.12, 0, h);
+        poolGrad.addColorStop(0, light ? 'rgba(59,130,246,0.04)' : 'rgba(30,64,175,0.08)');
+        poolGrad.addColorStop(1, light ? 'rgba(37,99,235,0.12)' : 'rgba(30,58,138,0.22)');
+        ctx.fillStyle = poolGrad; ctx.fillRect(0, h * 0.14, w, h * 0.86);
+
+        drawCylinderArc3D(
+          R_CASING, Z.botBowl + 0.35, Z.topDome - 0.25, thA, thB, 28, cx, cy, scale,
+          sh => light ? `rgb(${Math.round(185 * sh)},${Math.round(196 * sh)},${Math.round(212 * sh)})`
+                      : `rgb(${Math.round(72 * sh)},${Math.round(85 * sh)},${Math.round(106 * sh)})`,
+          light ? '#64748b' : '#94a3b8', currentFocus === 'secondary' ? 0.35 : 0.85
+        );
+
+        for (let i = 0; i < 8; i++) {
+          const f0 = i / 8, f1 = (i + 1) / 8;
+          const z0 = Z.botBowl + (Z.tsBotLow - Z.botBowl) * f0;
+          const z1 = Z.botBowl + (Z.tsBotLow - Z.botBowl) * f1;
+          const rMid = R_CASING * Math.sqrt(Math.max(0.08, 1 - Math.pow(1 - (f0 + f1) * 0.5, 2)));
+          drawCylinderArc3D(rMid, z0, z1, thA, thB, 20, cx, cy, scale, sh => `rgba(37,99,235,${0.35 * sh})`, null, currentFocus === 'primary' ? 0.25 : 0.85);
+        }
+        for (let i = 0; i < 7; i++) {
+          const f0 = i / 7, f1 = (i + 1) / 7;
+          const z0 = Z.tsTopHigh + (Z.topDome - Z.tsTopHigh) * f0;
+          const z1 = Z.tsTopHigh + (Z.topDome - Z.tsTopHigh) * f1;
+          const rMid = R_CASING * Math.sqrt(Math.max(0.12, 1 - Math.pow((f0 + f1) * 0.5, 2)));
+          drawCylinderArc3D(rMid, z0, z1, thA, thB, 20, cx, cy, scale, sh => `rgba(245,158,11,${0.32 * sh})`, null, currentFocus === 'primary' ? 0.25 : 0.85);
+        }
+
+        if (currentFocus === 'active') {
+          drawCylinderArc3D(R_CASING * 0.96, Z.inWin, Z.tsTopLow, thA, thB, 20, cx, cy, scale, () => 'rgba(245,158,11,0.42)', '#d97706', 0.95);
+          drawCylinderArc3D(R_CASING * 0.96, Z.outWin, Z.inWin, thA, thB, 20, cx, cy, scale, () => 'rgba(16,185,129,0.24)', '#059669', 0.95);
+        }
+
+        if (currentFocus === 'grid') {
+          ctx.save(); ctx.strokeStyle = light ? 'rgba(16,185,129,0.55)' : 'rgba(52,211,153,0.55)'; ctx.lineWidth = 0.9;
+          for (let k = 0; k <= 20; k++) {
+            const zk = Z.outWin + (Z.inWin - Z.outWin) * (k / 20);
+            ctx.beginPath();
+            for (let s = 0; s <= 20; s++) {
+              const tt = thA + (thB - thA) * (s / 20);
+              const p = project3D(R_CASING * 0.97 * Math.cos(tt), R_CASING * 0.97 * Math.sin(tt), zk, cx, cy, scale);
+              if (s === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        const sortedTubes = repTubes.map(tb => {
+          const pBot = project3D(tb.r * Math.cos(tb.th), tb.r * Math.sin(tb.th), Z.tsBotTop, cx, cy, scale);
+          const pTop = project3D(tb.r * Math.cos(tb.th), tb.r * Math.sin(tb.th), Z.tsTopLow, cx, cy, scale);
+          return { pBot, pTop, depth: pBot.depth };
+        }).sort((a, b) => b.depth - a.depth);
+        ctx.save();
+        sortedTubes.forEach(tb => {
+          ctx.beginPath(); ctx.moveTo(tb.pBot.sx, tb.pBot.sy); ctx.lineTo(tb.pTop.sx, tb.pTop.sy);
+          ctx.strokeStyle = light ? 'rgba(100,116,139,0.52)' : 'rgba(148,163,184,0.42)'; ctx.lineWidth = 2.2; ctx.stroke();
+        });
+        ctx.restore();
+
+        const tsColor = light ? '#475569' : '#94a3b8';
+        drawRingCap3D(R_CENTER, R_CASING, Z.tsTopHigh, thA, thB, 26, cx, cy, scale, tsColor, '#334155', 0.92);
+        drawRingCap3D(R_CENTER, R_CASING, Z.tsBotTop, thA, thB, 26, cx, cy, scale, tsColor, '#334155', 0.92);
+
+        drawCylinderArc3D(R_CENTER, Z.botBowl + 0.22, Z.pipeTop, 0, Math.PI * 2, 24, cx, cy, scale,
+          sh => `rgb(${Math.round(37 * sh + 20)},${Math.round(115 * sh + 30)},${Math.round(235 * sh)})`, '#1d4ed8', currentFocus === 'primary' ? 0.32 : 0.96);
+        drawCylinderArc3D(0.13, Z.topDome - 0.08, Z.pipeTop, 0, Math.PI * 2, 16, cx, cy, scale,
+          sh => `rgb(${Math.round(235 * sh)},${Math.round(145 * sh)},${Math.round(35 * sh)})`, '#b45309', currentFocus === 'primary' ? 0.3 : 0.92);
+
+        ctx.save(); ctx.globalAlpha = currentFocus === 'secondary' ? 0.28 : 0.95;
+        const rNoz = 0.22;
+        for (let s = 0; s < 14; s++) {
+          const a0 = (s / 14) * Math.PI * 2, a1 = ((s + 1) / 14) * Math.PI * 2;
+          const p00 = project3D(-1.28, rNoz * Math.cos(a0), Z.inWin + rNoz * Math.sin(a0), cx, cy, scale);
+          const p01 = project3D(-1.28, rNoz * Math.cos(a1), Z.inWin + rNoz * Math.sin(a1), cx, cy, scale);
+          const p11 = project3D(-R_CASING * 0.96, rNoz * Math.cos(a1), Z.inWin + rNoz * Math.sin(a1), cx, cy, scale);
+          const p10 = project3D(-R_CASING * 0.96, rNoz * Math.cos(a0), Z.inWin + rNoz * Math.sin(a0), cx, cy, scale);
+          const sh = 0.72 + 0.28 * Math.sin(a0);
+          ctx.beginPath(); ctx.moveTo(p00.sx, p00.sy); ctx.lineTo(p01.sx, p01.sy); ctx.lineTo(p11.sx, p11.sy); ctx.lineTo(p10.sx, p10.sy); ctx.closePath();
+          ctx.fillStyle = `rgb(${Math.round(225 * sh)},${Math.round(62 * sh)},${Math.round(52 * sh)})`; ctx.fill();
+        }
+        ctx.restore();
+
+        drawCylinderArc3D(R_CASING * 1.01, Z.tsBotTop, Z.outWin + 0.14, thA, thB, 22, cx, cy, scale, () => 'rgba(56,189,248,0.38)', '#0284c7', currentFocus === 'secondary' ? 0.25 : 0.95);
+
+        if (animFlow) {
+          if (currentFocus !== 'secondary') {
+            priParticles.forEach(pt => {
+              const u = (pt.u + tSec * 0.23) % 1.0;
+              let x, y, z, col;
+              if (u < 0.20) {
+                const f = u / 0.20;
+                x = -1.28 + f * (1.28 - pt.rad); y = 0.06 * Math.sin(pt.ang * 3); z = Z.inWin + 0.05 * Math.cos(pt.ang * 2); col = '#ef4444';
+              } else if (u < 0.82) {
+                const f = (u - 0.20) / 0.62;
+                const angCur = Math.PI + (pt.ang - Math.PI) * Math.min(1, f * 1.8);
+                x = pt.rad * Math.cos(angCur); y = pt.rad * Math.sin(angCur); z = Z.inWin - f * (Z.inWin - Z.outWin);
+                col = `rgb(${Math.round(239 - f * 120)},${Math.round(68 + f * 115)},${Math.round(68 + f * 165)})`;
+              } else {
+                const f = (u - 0.82) / 0.18, rOut = R_CASING + f * 0.52;
+                x = rOut * Math.cos(pt.ang); y = rOut * Math.sin(pt.ang); z = Z.outWin - f * 0.12; col = '#38bdf8';
+              }
+              const p = project3D(x, y, z, cx, cy, scale);
+              ctx.beginPath(); ctx.arc(p.sx, p.sy, 3.2, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+            });
+          }
+          if (currentFocus !== 'primary') {
+            secParticles.forEach(pt => {
+              const u = (pt.u + tSec * 0.21) % 1.0;
+              let x, y, z, col;
+              if (u < 0.30) {
+                const f = u / 0.30;
+                x = 0.06 * Math.cos(pt.ang); y = 0.06 * Math.sin(pt.ang); z = Z.pipeTop - f * (Z.pipeTop - (Z.botBowl + 0.18)); col = '#3b82f6';
+              } else if (u < 0.42) {
+                const f = (u - 0.30) / 0.12, rCur = 0.06 + f * (pt.rad - 0.06);
+                x = rCur * Math.cos(pt.ang); y = rCur * Math.sin(pt.ang); z = Z.botBowl + 0.12 + 0.20 * Math.pow(f - 0.5, 2) * 4; col = '#60a5fa';
+              } else if (u < 0.88) {
+                const f = (u - 0.42) / 0.46;
+                x = pt.rad * Math.cos(pt.ang); y = pt.rad * Math.sin(pt.ang); z = Z.tsBotLow + f * (Z.tsTopHigh - Z.tsBotLow);
+                col = `rgb(${Math.round(59 + f * 190)},${Math.round(130 + f * 45)},${Math.round(246 - f * 195)})`;
+              } else {
+                const f = (u - 0.88) / 0.12, rCur = pt.rad * (1 - f * 0.85);
+                x = rCur * Math.cos(pt.ang); y = rCur * Math.sin(pt.ang); z = Z.tsTopHigh + f * (Z.pipeTop - Z.tsTopHigh); col = '#f59e0b';
+              }
+              const p = project3D(x, y, z, cx, cy, scale);
+              ctx.beginPath(); ctx.arc(p.sx, p.sy, 3.0, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+            });
+          }
+        }
+
+        const pZpipe = project3D(-1.18, 0, Z.inWin, cx, cy, scale);
+        drawCallout(pZpipe.sx, pZpipe.sy, 16, 66, '1차측 옆문 입구 (Z-pipe)', 'z = 4.939 m (약 450 °C 유입)', '#ef4444', false, light);
+        const pStag = project3D(-R_CASING * 0.75, 0.2, 5.15, cx, cy, scale);
+        drawCallout(pStag.sx, pStag.sy, 16, 126, '상부 관판 아래 정체 구간', '4.939 ~ 5.369 m (1차 유동 없음)', '#d97706', false, light);
+        const pOut = project3D(-R_CASING, 0, Z.outWin, cx, cy, scale);
+        drawCallout(pOut.sx, pOut.sy, 16, h - 72, '1차측 하단 출구 창', 'z = 2.372 m -> 저온풀(351 °C) 배출', '#0284c7', false, light);
+        const pSecTop = project3D(0.05, 0, Z.pipeTop - 0.12, cx, cy, scale);
+        drawCallout(pSecTop.sx, pSecTop.sy, w - 16, 52, '2차측 중앙 입구관 + 출구', '중앙관(파랑) 하강 / 상부(주황) 배출', '#3b82f6', true, light);
+        const pBundle = project3D(R_CASING * 0.72, 0.2, 3.65, cx, cy, scale);
+        drawCallout(pBundle.sx, pBundle.sy, w - 16, 195, '알짜 열교환 구간 (2.567 m)', '튜브 3,026개 (외경 15.88 mm)', '#10b981', true, light);
+        const pTurn = project3D(0.32, 0, Z.botBowl + 0.22, cx, cy, scale);
+        drawCallout(pTurn.sx, pTurn.sy, w - 16, h - 54, '하부 반구 플레넘 (180도 유턴)', '중앙관 -> 3,026개 튜브 안으로 분배', '#3b82f6', true, light);
+      }
+
+      function renderElevation(w, h, light, tSec) {
+        const cx = w * 0.50, zMin = 1.35, zMax = 6.35, pyTop = 26, pyBot = h - 24;
+        const sy = z => pyBot - ((z - zMin) / (zMax - zMin)) * (pyBot - pyTop);
+        const rC = w * 0.145, rP = rC * (R_CENTER / R_CASING);
+
+        ctx.fillStyle = light ? 'rgba(59,130,246,0.06)' : 'rgba(30,64,175,0.14)';
+        ctx.fillRect(0, sy(5.65), w, pyBot - sy(5.65));
+        ctx.fillStyle = currentFocus === 'active' ? 'rgba(245,158,11,0.38)' : 'rgba(245,158,11,0.20)';
+        ctx.fillRect(cx - rC, sy(Z.tsTopHigh), rC * 2, sy(Z.inWin) - sy(Z.tsTopHigh));
+        ctx.fillRect(cx - rC, sy(Z.outWin), rC * 2, sy(Z.tsBotLow) - sy(Z.outWin));
+        ctx.fillStyle = 'rgba(16,185,129,0.16)';
+        ctx.fillRect(cx - rC, sy(Z.inWin), rC * 2, sy(Z.outWin) - sy(Z.inWin));
+
+        ctx.fillStyle = 'rgba(59,130,246,0.22)';
+        ctx.beginPath(); ctx.arc(cx, sy(Z.tsBotLow), rC, 0, Math.PI, false); ctx.fill();
+        ctx.strokeStyle = light ? '#475569' : '#94a3b8'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = 'rgba(245,158,11,0.22)';
+        ctx.beginPath(); ctx.arc(cx, sy(Z.tsTopHigh), rC, Math.PI, 0, false); ctx.fill(); ctx.stroke();
+
+        ctx.strokeStyle = light ? '#334155' : '#cbd5e1'; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(cx - rC, sy(Z.tsTopHigh)); ctx.lineTo(cx - rC, sy(Z.inWin + 0.16));
+        ctx.moveTo(cx - rC, sy(Z.inWin - 0.16)); ctx.lineTo(cx - rC, sy(Z.outWin + 0.16));
+        ctx.moveTo(cx + rC, sy(Z.tsTopHigh)); ctx.lineTo(cx + rC, sy(Z.outWin + 0.16));
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(239,68,68,0.22)';
+        ctx.fillRect(cx - rC - 74, sy(Z.inWin + 0.16), 74, sy(Z.inWin - 0.16) - sy(Z.inWin + 0.16));
+        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - rC - 74, sy(Z.inWin + 0.16)); ctx.lineTo(cx - rC, sy(Z.inWin + 0.16));
+        ctx.moveTo(cx - rC - 74, sy(Z.inWin - 0.16)); ctx.lineTo(cx - rC, sy(Z.inWin - 0.16));
+        ctx.stroke();
+
+        ctx.strokeStyle = light ? 'rgba(71,85,105,0.55)' : 'rgba(148,163,184,0.45)'; ctx.lineWidth = 1.8;
+        [-0.82, -0.64, -0.46, 0.46, 0.64, 0.82].forEach(fr => {
+          ctx.beginPath(); ctx.moveTo(cx + fr * rC, sy(Z.tsTopHigh)); ctx.lineTo(cx + fr * rC, sy(Z.tsBotLow)); ctx.stroke();
+        });
+
+        ctx.fillStyle = light ? '#475569' : '#94a3b8';
+        ctx.fillRect(cx - rC, sy(Z.tsTopHigh), rC - rP, 7); ctx.fillRect(cx + rP, sy(Z.tsTopHigh), rC - rP, 7);
+        ctx.fillRect(cx - rC, sy(Z.tsBotTop), rC - rP, 7); ctx.fillRect(cx + rP, sy(Z.tsBotTop), rC - rP, 7);
+
+        ctx.fillStyle = light ? 'rgba(59,130,246,0.30)' : 'rgba(59,130,246,0.40)';
+        ctx.fillRect(cx - rP, sy(6.22), rP * 2, sy(Z.botBowl + 0.22) - sy(6.22));
+        ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2;
+        ctx.strokeRect(cx - rP, sy(6.22), rP * 2, sy(Z.botBowl + 0.22) - sy(6.22));
+
+        ctx.save();
+        if (animFlow) ctx.lineDashOffset = -tSec * 28;
+        ctx.setLineDash([7, 5]); ctx.lineWidth = 2.4;
+        ctx.strokeStyle = '#ef4444';
+        ctx.beginPath(); ctx.moveTo(cx - rC - 68, sy(Z.inWin)); ctx.lineTo(cx - rC * 0.55, sy(Z.inWin)); ctx.lineTo(cx - rC * 0.55, sy(Z.outWin + 0.06)); ctx.lineTo(cx - rC - 42, sy(Z.outWin + 0.06)); ctx.stroke();
+        ctx.strokeStyle = '#3b82f6';
+        ctx.beginPath(); ctx.moveTo(cx, sy(6.18)); ctx.lineTo(cx, sy(Z.botBowl + 0.14)); ctx.lineTo(cx + rC * 0.64, sy(Z.botBowl + 0.14)); ctx.lineTo(cx + rC * 0.64, sy(Z.tsTopHigh + 0.20)); ctx.stroke();
+        ctx.restore();
+
+        const lxDim = cx - rC - 90, rxDim = cx + rC + 26;
+        ctx.font = '600 12px sans-serif'; ctx.strokeStyle = light ? '#64748b' : '#94a3b8'; ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(lxDim, sy(Z.tsTopHigh)); ctx.lineTo(lxDim + 12, sy(Z.tsTopHigh));
+        ctx.moveTo(lxDim, sy(Z.tsBotLow)); ctx.lineTo(lxDim + 12, sy(Z.tsBotLow));
+        ctx.moveTo(lxDim + 6, sy(Z.tsTopHigh)); ctx.lineTo(lxDim + 6, sy(Z.tsBotLow));
+        ctx.stroke();
+        ctx.fillStyle = light ? '#1f2937' : '#e5e7eb'; ctx.textAlign = 'right';
+        ctx.fillText('튜브 전체 길이 (full)', lxDim - 5, (sy(Z.tsTopHigh) + sy(Z.tsBotLow)) * 0.5 - 7);
+        ctx.fillText('3.137 m', lxDim - 5, (sy(Z.tsTopHigh) + sy(Z.tsBotLow)) * 0.5 + 10);
+
+        ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(rxDim, sy(Z.inWin)); ctx.lineTo(rxDim + 14, sy(Z.inWin));
+        ctx.moveTo(rxDim, sy(Z.outWin)); ctx.lineTo(rxDim + 14, sy(Z.outWin));
+        ctx.moveTo(rxDim + 7, sy(Z.inWin)); ctx.lineTo(rxDim + 7, sy(Z.outWin));
+        ctx.stroke();
+        ctx.textAlign = 'left'; ctx.font = '700 12px sans-serif'; ctx.fillStyle = '#10b981';
+        ctx.fillText('유효 열교환 길이 (active)', rxDim + 18, (sy(Z.inWin) + sy(Z.outWin)) * 0.5 - 8);
+        ctx.fillText('= 2.567 m (기본 채택)', rxDim + 18, (sy(Z.inWin) + sy(Z.outWin)) * 0.5 + 9);
+        ctx.font = '600 11px sans-serif';
+        ctx.fillStyle = '#d97706'; ctx.fillText('정체 구간 0.43 m (막혀 있음)', rxDim + 18, (sy(Z.tsTopHigh) + sy(Z.inWin)) * 0.5 + 4);
+        ctx.fillStyle = '#ef4444'; ctx.fillText('Z-pipe 입구 창 (4.939 m)', rxDim + 18, sy(Z.inWin) + 4);
+        ctx.fillStyle = '#0284c7'; ctx.fillText('1차측 출구 창 (2.372 m)', rxDim + 18, sy(Z.outWin) + 4);
+      }
+
+      function renderTopDown(w, h, light) {
+        const cx = w * 0.34, cy = h * 0.52, rMax = Math.min(w * 0.27, h * 0.40);
+        const rCenter = rMax * (R_CENTER / R_CASING);
+        ctx.beginPath(); ctx.arc(cx, cy, rMax + 18, 0, Math.PI * 2);
+        ctx.fillStyle = light ? 'rgba(59,130,246,0.08)' : 'rgba(30,64,175,0.18)'; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, rMax, 0, Math.PI * 2);
+        ctx.fillStyle = light ? 'rgba(239,68,68,0.16)' : 'rgba(239,68,68,0.24)'; ctx.fill();
+        ctx.lineWidth = 4; ctx.strokeStyle = light ? '#334155' : '#cbd5e1'; ctx.stroke();
+
+        const pitchPx = rMax * 0.088, rowH = pitchPx * Math.sin(Math.PI / 3);
+        for (let row = -14; row <= 14; row++) {
+          const yy = row * rowH, xOff = (row % 2 !== 0) ? pitchPx * 0.5 : 0;
+          for (let col = -14; col <= 14; col++) {
+            const xx = col * pitchPx + xOff, d = Math.hypot(xx, yy);
+            if (d > rCenter + 6 && d < rMax - 6) {
+              ctx.beginPath(); ctx.arc(cx + xx, cy + yy, pitchPx * 0.31, 0, Math.PI * 2);
+              ctx.fillStyle = '#3b82f6'; ctx.fill();
+              ctx.lineWidth = 0.9; ctx.strokeStyle = light ? '#475569' : '#e2e8f0'; ctx.stroke();
+            }
+          }
+        }
+        ctx.beginPath(); ctx.arc(cx, cy, rCenter, 0, Math.PI * 2);
+        ctx.fillStyle = '#2563eb'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = light ? '#1e293b' : '#f8fafc'; ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.font = '700 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('2차측 중앙관', cx, cy - 2); ctx.font = '10px sans-serif'; ctx.fillText('(직강하)', cx, cy + 12);
+        ctx.fillStyle = light ? '#111827' : '#f3f4f6'; ctx.font = '600 12.5px sans-serif';
+        ctx.fillText('전체 수평 단면 (내경 1.295 m 비례)', cx, 28);
+
+        const zx = w * 0.77, zy = h * 0.50, zr = Math.min(w, h) * 0.25;
+        ctx.beginPath(); ctx.arc(zx, zy, zr, 0, Math.PI * 2);
+        ctx.fillStyle = light ? 'rgba(239,68,68,0.15)' : 'rgba(239,68,68,0.22)'; ctx.fill();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = light ? '#94a3b8' : '#64748b'; ctx.stroke();
+        const pZoom = zr * 0.52, rTubeO = pZoom / 1.30 * 0.5, rTubeI = rTubeO * (13.40 / 15.88);
+        const centers = [[0, 0]];
+        for (let k = 0; k < 6; k++) centers.push([pZoom * Math.cos((k * Math.PI) / 3), pZoom * Math.sin((k * Math.PI) / 3)]);
+        centers.forEach(([dx, dy]) => {
+          ctx.beginPath(); ctx.arc(zx + dx, zy + dy, rTubeO, 0, Math.PI * 2); ctx.fillStyle = light ? '#64748b' : '#94a3b8'; ctx.fill();
+          ctx.beginPath(); ctx.arc(zx + dx, zy + dy, rTubeI, 0, Math.PI * 2); ctx.fillStyle = '#3b82f6'; ctx.fill();
+        });
+        ctx.textAlign = 'center'; ctx.font = '600 12.5px sans-serif'; ctx.fillStyle = light ? '#111827' : '#f3f4f6';
+        ctx.fillText('튜브 다발 확대 (삼각 배열 3,026개)', zx, 28);
+        ctx.font = '11px sans-serif'; ctx.fillStyle = light ? '#374151' : '#d1d5db';
+        ctx.fillText('파랑(튜브 안): 2차측 위로 상승 | 빨강(바깥 틈새): 1차측 아래로 하강', w * 0.52, h - 14);
+        ctx.fillText('회색 테두리: 304SS 벽 (두께 1.24 mm, 전체 열저항의 56%)', zx, zy + zr + 18);
+      }
+
+      function frame(now) {
+        const { w, h, dpr } = resizeCanvas();
+        ctx.save(); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
+        const light = isLightMode(), tSec = now * 0.001;
+        if (currentView === '3d') render3D(w, h, light, tSec);
+        else if (currentView === 'elev') renderElevation(w, h, light, tSec);
+        else renderTopDown(w, h, light);
+        ctx.restore();
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

@@ -31,9 +31,9 @@ SMR 안전해석 팀프로젝트. EBR-II 1차계통 1D 열수력 코드 중 **IH
 | `06_SHRT17_과도계산_결과.md` | **IHX 모듈 과도 동작 시험 (0~900초) 결과 및 한계** |
 | `07_SHRT45R_초기유량_판정.md` | **SHRT-45R 2차측 초기 유량 불일치 판정 (`5079.5` vs `5474.5 gpm`) 및 권장 처리안** |
 | `ihx.py` | **IHX 1D 정상상태 및 과도 해석 파이썬 모듈** (외부 라이브러리 불필요) |
-| `도면/` | 노달라이제이션, SHRT-17 정상상태 분포 및 과도 응답, SHRT-45R 초기유량 비교 SVG 그래프 |
+| `도면/` | IHX 내부 구조도(`ihx_geometry_structure.svg`, 3D 탐색기 `ihx_3d_geometry.html`), 노달라이제이션, 정상상태/과도/유량비교 그래프 |
 | `경계조건_CSV/` | 사양서 표를 SI 단위로 변환한 시간별 경계조건 8개 (원본 표 대조 완료) |
-| `스크립트/` | 형상(`ihx_geometry.json`), 3단계(`check_steady_shrt17.py`), 4단계(`run_transient_shrt17.py`), 5단계(`check_shrt45r_flow.py`), 검산(`calc.py`) |
+| `스크립트/` | 형상(`ihx_geometry.json`), 구조도(`make_ihx_geometry_svg.py`), 3단계(`check_steady_shrt17.py`), 4단계(`run_transient_shrt17.py`), 5단계(`check_shrt45r_flow.py`), 검산(`calc.py`) |
 | `보고서/` | 노심, 펌프, 루프 운동량 자료조사 보고서 (docx, pdf) |
 
 ### 경계조건 CSV 목록
