@@ -3,43 +3,31 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>EBR-II IHX 3D CAD 단면 및 유동 추적기 (WebGL)</title>
+  <title>EBR-II IHX 정밀 2D 단면 및 3D 절개 탐색기</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --panel-2: #0b1220;
-      --border: #334155;
-      --fg: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #3b82f6;
-    }
-    @media (prefers-color-scheme: light) {
-      :root {
-        --bg: #f1f5f9;
-        --panel: #ffffff;
-        --panel-2: #e2e8f0;
-        --border: #cbd5e1;
-        --fg: #0f172a;
-        --muted: #475569;
-        --accent: #2563eb;
-      }
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --border: #cbd5e1;
+      --fg: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 16px;
+      padding: 14px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
       background: var(--bg);
       color: var(--fg);
       user-select: none;
     }
     .app {
-      max-width: 1180px;
+      max-width: 1220px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
     .topbar {
       display: flex;
@@ -52,11 +40,7 @@
       border-radius: 10px;
       padding: 10px 14px;
     }
-    .brand {
-      font-size: 16px;
-      font-weight: 700;
-    }
-    .cam-group, .ctrl-group {
+    .main-tabs, .sub-ctrls {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -64,12 +48,12 @@
     }
     button {
       cursor: pointer;
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 600;
-      padding: 6px 11px;
-      border-radius: 6px;
+      padding: 7px 13px;
+      border-radius: 7px;
       border: 1px solid var(--border);
-      background: var(--panel);
+      background: #f8fafc;
       color: var(--muted);
       transition: all 0.15s ease;
     }
@@ -79,79 +63,69 @@
       color: #ffffff;
       border-color: var(--accent);
     }
-    .layout {
+    button.sub-btn {
+      font-size: 12px;
+      padding: 5px 10px;
+    }
+    .workspace {
       display: grid;
-      grid-template-columns: 1fr 330px;
+      grid-template-columns: 1fr 310px;
       gap: 12px;
     }
-    @media (max-width: 900px) {
-      .layout { grid-template-columns: 1fr; }
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; }
     }
-    .viewport {
+    .stage {
       position: relative;
-      height: 580px;
-      border-radius: 10px;
+      height: 600px;
+      background: #ffffff;
       border: 1px solid var(--border);
-      background: radial-gradient(circle at 50% 38%, #1e293b 0%, #090f1c 100%);
+      border-radius: 10px;
       overflow: hidden;
     }
     canvas {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       display: block;
+    }
+    #glcanvas {
+      display: none;
       cursor: grab;
+      background: radial-gradient(circle at 50% 45%, #1e293b 0%, #0b1120 100%);
     }
-    canvas:active { cursor: grabbing; }
-    .overlay-labels {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-    }
-    .pin {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      padding: 3px 7px;
-      border-radius: 5px;
-      font-size: 11px;
-      font-weight: 700;
-      white-space: nowrap;
-      background: rgba(15, 23, 42, 0.84);
-      color: #f8fafc;
-      border: 1px solid rgba(148, 163, 184, 0.45);
-      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
-    }
-    .pin.red { border-left: 3px solid #ef4444; }
-    .pin.blue { border-left: 3px solid #38bdf8; }
-    .pin.amber { border-left: 3px solid #f59e0b; }
-    .pin.green { border-left: 3px solid #10b981; }
-    .step-banner {
-      position: absolute;
-      left: 12px;
-      right: 12px;
-      bottom: 12px;
-      padding: 10px 14px;
-      border-radius: 8px;
-      background: rgba(15, 23, 42, 0.90);
-      border: 1px solid rgba(148, 163, 184, 0.4);
-      color: #f8fafc;
-      font-size: 13px;
-      line-height: 1.45;
-      pointer-events: none;
-    }
-    .hint-top {
+    #glcanvas:active { cursor: grabbing; }
+    #cam-bar {
+      display: none;
       position: absolute;
       top: 10px;
       left: 12px;
-      font-size: 11.5px;
-      color: #cbd5e1;
-      background: rgba(15, 23, 42, 0.72);
-      padding: 4px 9px;
-      border-radius: 5px;
-      border: 1px solid rgba(148, 163, 184, 0.3);
-      pointer-events: none;
+      z-index: 10;
+      gap: 5px;
+      flex-wrap: wrap;
     }
-    .sidebar {
+    .cam-chip {
+      background: rgba(15, 23, 42, 0.82);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      font-size: 11.5px;
+      padding: 5px 9px;
+      border-radius: 6px;
+    }
+    .cam-chip.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #60a5fa;
+    }
+    #labels3d {
+      display: none;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .side {
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -166,26 +140,38 @@
       gap: 8px;
     }
     .card-title {
-      font-size: 13px;
+      font-size: 13.5px;
       font-weight: 700;
       color: var(--fg);
     }
-    .mode-btn {
+    .focus-btn {
       width: 100%;
       text-align: left;
-      padding: 8px 10px;
+      padding: 8px 11px;
+      font-size: 12.5px;
     }
-    .legend-row {
+    .desc-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 11px;
+      font-size: 12.5px;
+      line-height: 1.58;
+      color: #334155;
+    }
+    .legend-item {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 8px;
       font-size: 12px;
+      line-height: 1.45;
       color: var(--muted);
     }
-    .swatch {
-      width: 14px;
-      height: 14px;
+    .dot {
+      width: 13px;
+      height: 13px;
       border-radius: 3px;
+      margin-top: 2px;
       flex-shrink: 0;
     }
   </style>
@@ -193,73 +179,72 @@
 <body>
   <div class="app">
     <div class="topbar">
-      <div class="brand">EBR-II 중간열교환기(IHX) 3D CAD 절개 모델 (WebGL 실스케일 비례)</div>
-      <div class="cam-group">
-        <span style="font-size:12px; color:var(--muted);">카메라 시점:</span>
-        <button class="cam-btn active" data-cam="iso">3D 입체 절개뷰</button>
-        <button class="cam-btn" data-cam="front">정면 CAD 단면뷰</button>
-        <button class="cam-btn" data-cam="top">위에서 내려다보기</button>
-        <button class="cam-btn" data-cam="zpipe">Z-pipe 옆문 확대</button>
+      <div class="main-tabs">
+        <button class="tab-btn active" data-tab="2d">1. 2D 정밀 단면도 + 튜브 안/밖 확대경 (가장 직관적)</button>
+        <button class="tab-btn" data-tab="3d">2. 3D 입체 절개 모델 (마우스 회전 및 확대)</button>
       </div>
-      <div class="ctrl-group">
-        <button id="btn-play" class="active">일시정지</button>
+      <div class="sub-ctrls">
+        <button id="btn-play" class="sub-btn active">일시정지</button>
         <label style="font-size:12px; color:var(--muted); display:flex; align-items:center; gap:5px;">
-          속도
-          <input id="speed-range" type="range" min="0.1" max="1.4" step="0.05" value="0.35" style="width:78px;" />
-          <span id="speed-txt" style="font-family:monospace; min-width:34px;">0.35x</span>
-        </label>
-        <label style="font-size:12px; color:var(--muted); display:flex; align-items:center; gap:4px; cursor:pointer;">
-          <input id="chk-labels" type="checkbox" checked /> 라벨 표시
+          흐름 속도
+          <input id="speed-range" type="range" min="0.15" max="1.5" step="0.05" value="0.45" style="width:78px;" />
+          <span id="speed-txt" style="font-family:monospace; min-width:36px;">0.45x</span>
         </label>
       </div>
     </div>
 
-    <div class="layout">
-      <div class="viewport" id="viewport">
+    <div class="workspace">
+      <div class="stage" id="stage">
+        <!-- 탭 1: 2D 고정밀 공학 단면도 + 우측 현미경 확대뷰 2개 -->
+        <canvas id="canvas2d"></canvas>
+
+        <!-- 탭 2: 3D WebGL 절개 모델 -->
         <canvas id="glcanvas"></canvas>
-        <div class="hint-top">마우스 드래그: 3D 회전 | 마우스 휠: 확대 및 축소 (전면 180도 대칭 절개 단면)</div>
-        <div class="overlay-labels" id="labels"></div>
-        <div class="step-banner" id="step-banner">
-          <b>전체 대향류 보기:</b> 1차측(빨강->하늘)은 왼쪽 옆문(4.939 m)으로 들어와 <b>튜브 바깥 틈새</b>로 내려가고, 2차측(파랑->주황)은 <b>정중앙 굵은 관</b>으로 바닥까지 직강하한 뒤 <b>얇은 튜브 구멍 안쪽</b>으로 올라옵니다.
+        <div id="cam-bar">
+          <button class="cam-chip active" data-cam="full3d">전체 3D 절개뷰</button>
+          <button class="cam-chip" data-cam="front3d">정면 단면 각도</button>
+          <button class="cam-chip" data-cam="zpipe3d">Z-pipe 옆문 확대</button>
+          <button class="cam-chip" data-cam="bottom3d">바닥 반구 유턴 확대</button>
+          <button class="cam-chip" data-cam="top3d">위에서 내려다보기</button>
         </div>
+        <div id="labels3d"></div>
       </div>
 
-      <div class="sidebar">
+      <div class="side">
         <div class="card">
-          <div class="card-title">단계별 유동 추적 모드 (클릭해 보세요!)</div>
-          <button class="mode-btn active" data-mode="both">1. 전체 대향류 천천히 보기</button>
-          <button class="mode-btn" data-mode="trace1">2. [1차측] 물방울 1개 끝까지 따라가기</button>
-          <button class="mode-btn" data-mode="trace2">3. [2차측] 물방울 1개 끝까지 따라가기</button>
-          <button class="mode-btn" data-mode="active">4. 왜 3.137 m 중 2.567 m만 쓰나? (정체구간 강조)</button>
+          <div class="card-title">보고 싶은 경로 선택 (클릭!)</div>
+          <button class="focus-btn active" data-focus="all">1. 전체 구조 + 대향류 동시 보기</button>
+          <button class="focus-btn" data-focus="pri">2. 1차측만 강조 (3,026개 관 바깥 틈새)</button>
+          <button class="focus-btn" data-focus="sec">3. 2차측만 강조 (중앙관 -> 관 안쪽 구멍)</button>
+          <button class="focus-btn" data-focus="active">4. 왜 3.137 m 중 2.567 m만 열교환하나?</button>
         </div>
 
         <div class="card">
-          <div class="card-title">단면 색상 읽는 법 (CAD 규약)</div>
-          <div class="legend-row">
-            <span class="swatch" style="background:#eab308;"></span>
-            <span><b>황동색 테두리 면</b>: 반으로 잘라 본 <b>쇠 파이프/관판 벽 두께 단면</b> (절대 유체가 통과 못 함)</span>
-          </div>
-          <div class="legend-row">
-            <span class="swatch" style="background:#ef4444;"></span>
-            <span><b>빨강 -> 하늘 구슬</b>: <b>1차측 나트륨</b> (450 -> 351 °C, 튜브 <b>바깥 틈새</b> 하강 후 하단 옆창 배출)</span>
-          </div>
-          <div class="legend-row">
-            <span class="swatch" style="background:#3b82f6;"></span>
-            <span><b>파랑 -> 주황 구슬</b>: <b>2차측 나트륨</b> (301 -> 445 °C, 중앙관 직강하 -> 바닥 유턴 -> 튜브 <b>안쪽</b> 상승)</span>
-          </div>
-          <div class="legend-row">
-            <span class="swatch" style="background:#64748b;"></span>
-            <span><b>회색 세로 기둥들</b>: 3,026개 전열관 다발 (맨 앞줄 4개는 속이 보이게 반으로 잘라 놓음)</span>
+          <div class="card-title" id="desc-title">핵심 포인트: 누가 관 안이고 누가 관 밖인가?</div>
+          <div class="desc-box" id="desc-body">
+            <b>1차측(빨강->하늘)</b>은 파이프 안이 아니라, 큰 통 안을 가득 채운 <b>바탕 국물(3,026개 관 바깥 빈 공간 전체)</b>입니다.<br><br>
+            <b>2차측(파랑->주황)</b>은 한가운데 <b>굵은 중앙관</b>으로 바닥까지 곧장 내려간 뒤, 바닥 그릇에서 유턴해 <b>3,026개 얇은 관 구멍 안쪽</b>으로만 타고 올라옵니다!
           </div>
         </div>
 
-        <div class="card" style="font-size:12px; color:var(--muted); line-height:1.55;">
-          <div class="card-title">핵심 치수 요약 (ANL-ARC-226)</div>
-          <div>- 웰 케이싱 내경: <b>1.295 m</b> / 중앙관 외경: <b>0.324 m</b></div>
-          <div>- 전열관 전체 길이(full): <b>3.137 m</b> (2.232 ~ 5.369 m)</div>
-          <div>- 1차측 옆문 입구(Z-pipe): <b>z = 4.939 m</b></div>
-          <div>- 1차측 하단 출구 창: <b>z = 2.372 m</b></div>
-          <div>- 알짜 열교환 길이(active): <b>2.567 m</b> (80층 분할)</div>
+        <div class="card">
+          <div class="card-title">색상 구분 범례</div>
+          <div class="legend-item">
+            <span class="dot" style="background:linear-gradient(180deg,#ef4444,#38bdf8);"></span>
+            <span><b>빨강 -> 하늘 공간 (▼ 하강)</b>: <b>1차측 나트륨</b> (450 -> 351 °C, 관 바깥 공간을 채우며 하강 후 하단 옆창으로 배출)</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="background:linear-gradient(180deg,#f59e0b,#2563eb);"></span>
+            <span><b>파랑 -> 주황 통로 (▲ 상승)</b>: <b>2차측 나트륨</b> (301 -> 445 °C, 중앙관 직강하 -> 바닥 유턴 -> 관 안쪽 구멍 상승)</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="background:#eab308;"></span>
+            <span><b>황동색 / 진회색 벽</b>: 304 스테인리스 외벽, 상하부 관판(두께 7.62 cm) 및 전열관 벽(1.24 mm)</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="background:#fef08a; border:1px solid #ca8a04;"></span>
+            <span><b>빗금 정체 구간 (0.43 m)</b>: Z-pipe 입구(4.939 m) 위쪽 막힌 천장 공간 (1차 유동 없음)</span>
+          </div>
         </div>
       </div>
     </div>
@@ -267,616 +252,55 @@
 
   <script>
     (function () {
-      const canvas = document.getElementById('glcanvas');
-      const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
-      if (!gl) {
-        document.getElementById('step-banner').textContent = '브라우저에서 WebGL을 지원하지 않습니다.';
-        return;
-      }
-
-      // ==================== 1. WebGL 셰이더 (Blinn-Phong + 반구 조명) ====================
-      const vsSource = `
-        attribute vec3 aPos;
-        attribute vec3 aNorm;
-        attribute vec3 aCol;
-        uniform mat4 uProj;
-        uniform mat4 uView;
-        uniform mat4 uModel;
-        varying vec3 vNorm;
-        varying vec3 vWorldPos;
-        varying vec3 vCol;
-        void main() {
-          vec4 wp = uModel * vec4(aPos, 1.0);
-          vWorldPos = wp.xyz;
-          vNorm = mat3(uModel) * aNorm;
-          vCol = aCol;
-          gl_Position = uProj * uView * wp;
-        }
-      `;
-      const fsSource = `
-        precision mediump float;
-        varying vec3 vNorm;
-        varying vec3 vWorldPos;
-        varying vec3 vCol;
-        uniform vec3 uEye;
-        uniform float uUnlit;
-        uniform float uAlpha;
-        void main() {
-          if (uUnlit > 0.5) {
-            gl_FragColor = vec4(vCol, uAlpha);
-            return;
-          }
-          vec3 N = normalize(vNorm);
-          if (!gl_FrontFacing) N = -N;
-          vec3 V = normalize(uEye - vWorldPos);
-          vec3 L1 = normalize(vec3(0.55, 0.75, 0.85));
-          vec3 L2 = normalize(vec3(-0.70, -0.25, 0.45));
-          float diff1 = max(dot(N, L1), 0.0);
-          float diff2 = max(dot(N, L2), 0.0) * 0.32;
-          float hemi = 0.34 + 0.16 * N.y;
-          vec3 H = normalize(L1 + V);
-          float spec = pow(max(dot(N, H), 0.0), 38.0) * 0.28;
-          float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.14;
-          vec3 lit = vCol * (hemi + 0.62 * diff1 + diff2) + vec3(spec + rim);
-          gl_FragColor = vec4(lit, uAlpha);
-        }
-      `;
-
-      function compileShader(type, src) {
-        const sh = gl.createShader(type);
-        gl.shaderSource(sh, src);
-        gl.compileShader(sh);
-        return sh;
-      }
-      const prog = gl.createProgram();
-      gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, vsSource));
-      gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, fsSource));
-      gl.linkProgram(prog);
-      gl.useProgram(prog);
-
-      const loc = {
-        aPos: gl.getAttribLocation(prog, 'aPos'),
-        aNorm: gl.getAttribLocation(prog, 'aNorm'),
-        aCol: gl.getAttribLocation(prog, 'aCol'),
-        uProj: gl.getUniformLocation(prog, 'uProj'),
-        uView: gl.getUniformLocation(prog, 'uView'),
-        uModel: gl.getUniformLocation(prog, 'uModel'),
-        uEye: gl.getUniformLocation(prog, 'uEye'),
-        uUnlit: gl.getUniformLocation(prog, 'uUnlit'),
-        uAlpha: gl.getUniformLocation(prog, 'uAlpha')
-      };
-
-      // ==================== 2. 행렬 보조 함수 ====================
-      function mat4Identity() {
-        return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
-      }
-      function mat4Perspective(fovRad, aspect, near, far) {
-        const f = 1.0 / Math.tan(fovRad * 0.5);
-        const nf = 1.0 / (near - far);
-        return new Float32Array([
-          f / aspect, 0, 0, 0,
-          0, f, 0, 0,
-          0, 0, (far + near) * nf, -1,
-          0, 0, 2 * far * near * nf, 0
-        ]);
-      }
-      function mat4LookAt(eye, center, up) {
-        let zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
-        let len = Math.hypot(zx, zy, zz) || 1;
-        zx /= len; zy /= len; zz /= len;
-        let xx = up[1] * zz - up[2] * zy;
-        let xy = up[2] * zx - up[0] * zz;
-        let xz = up[0] * zy - up[1] * zx;
-        len = Math.hypot(xx, xy, xz) || 1;
-        xx /= len; xy /= len; xz /= len;
-        const yx = zy * xz - zz * xy;
-        const yy = zz * xx - zx * xz;
-        const yz = zx * xy - zy * xx;
-        return new Float32Array([
-          xx, yx, zx, 0,
-          xy, yy, zy, 0,
-          xz, yz, zz, 0,
-          -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
-          -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
-          -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
-          1
-        ]);
-      }
-      function mat4TranslateScale(tx, ty, tz, s) {
-        return new Float32Array([s,0,0,0, 0,s,0,0, 0,0,s,0, tx,ty,tz,1]);
-      }
-      function mulMat4Vec4(m, v) {
-        return [
-          m[0]*v[0] + m[4]*v[1] + m[8]*v[2] + m[12]*v[3],
-          m[1]*v[0] + m[5]*v[1] + m[9]*v[2] + m[13]*v[3],
-          m[2]*v[0] + m[6]*v[1] + m[10]*v[2] + m[14]*v[3],
-          m[3]*v[0] + m[7]*v[1] + m[11]*v[2] + m[15]*v[3]
-        ];
-      }
-
-      // ==================== 3. 실제 치수 좌표 변환 ====================
-      // 노심 하단 z_m [m] -> 월드 Y 좌표 (중심 3.90 m를 Y = 0으로 매핑)
-      function zToY(z_m) { return (z_m - 3.90) * 0.82; }
-
-      const Z = {
-        bowlBot: 1.559,
-        tsBotLow: 2.232,
-        tsBotTop: 2.315,
-        outWinBot: 2.320,
-        outWinTop: 2.500,
-        inWinBot: 4.780,
-        inWinTop: 5.100,
-        inWinMid: 4.939,
-        tsTopLow: 5.285,
-        tsTopHigh: 5.369,
-        domeTop: 5.950,
-        pipeTop: 6.320
-      };
-
-      const R_CASE_IN = 0.648;
-      const R_CASE_OUT = 0.695;
-      const R_CENT_IN = 0.142;
-      const R_CENT_OUT = 0.168;
-
-      // 색상 팔레트
-      const COL = {
-        steelOuter: [0.56, 0.63, 0.72],
-        steelInner: [0.38, 0.45, 0.55],
-        cutBrass:   [0.92, 0.72, 0.22], // 절단면 황동색 강조 (CAD 단면 규약)
-        tubesheet:  [0.45, 0.52, 0.62],
-        tubeOuter:  [0.64, 0.71, 0.80],
-        tubeInner:  [0.18, 0.52, 0.88],
-        centerPipe: [0.22, 0.50, 0.90],
-        zPipeOuter: [0.82, 0.30, 0.26],
-        zPipeInner: [0.55, 0.16, 0.16],
-        outPipe:    [0.88, 0.52, 0.16]
-      };
-
-      // ==================== 4. 메쉬 빌더 (삼각형 배열 생성) ====================
-      function MeshBuilder() {
-        this.pos = [];
-        this.norm = [];
-        this.col = [];
-      }
-      MeshBuilder.prototype.tri = function (p1, p2, p3, n1, n2, n3, c) {
-        this.pos.push(p1[0],p1[1],p1[2], p2[0],p2[1],p2[2], p3[0],p3[1],p3[2]);
-        this.norm.push(n1[0],n1[1],n1[2], n2[0],n2[1],n2[2], n3[0],n3[1],n3[2]);
-        this.col.push(c[0],c[1],c[2], c[0],c[1],c[2], c[0],c[1],c[2]);
-      };
-      MeshBuilder.prototype.quad = function (p1, p2, p3, p4, n, c) {
-        this.tri(p1, p2, p3, n, n, n, c);
-        this.tri(p1, p3, p4, n, n, n, c);
-      };
-      MeshBuilder.prototype.upload = function () {
-        const makeBuf = arr => {
-          const b = gl.createBuffer();
-          gl.bindBuffer(gl.ARRAY_BUFFER, b);
-          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
-          return b;
-        };
-        return {
-          pos: makeBuf(this.pos),
-          norm: makeBuf(this.norm),
-          col: makeBuf(this.col),
-          count: this.pos.length / 3
-        };
-      };
-
-      // 수직 중공 원통 구간 (뒤쪽 반원: th in [PI, 2*PI], 즉 Z <= 0 유지, 앞쪽 Z > 0 절개!)
-      function addHalfHollowCylinder(mb, rIn, rOut, y0, y1, segs, colOut, colIn, colCut, skipFn) {
-        const th0 = Math.PI, th1 = Math.PI * 2;
-        for (let i = 0; i < segs; i++) {
-          const a0 = th0 + (th1 - th0) * (i / segs);
-          const a1 = th0 + (th1 - th0) * ((i + 1) / segs);
-          const aMid = 0.5 * (a0 + a1);
-          if (skipFn && skipFn(aMid, 0.5 * (y0 + y1))) continue;
-
-          const c0 = Math.cos(a0), s0 = Math.sin(a0);
-          const c1 = Math.cos(a1), s1 = Math.sin(a1);
-          const n0 = [c0, 0, s0], n1 = [c1, 0, s1];
-          const ni0 = [-c0, 0, -s0], ni1 = [-c1, 0, -s1];
-
-          // 외벽
-          const p00 = [rOut*c0, y0, rOut*s0], p10 = [rOut*c1, y0, rOut*s1];
-          const p11 = [rOut*c1, y1, rOut*s1], p01 = [rOut*c0, y1, rOut*s0];
-          mb.tri(p00, p10, p11, n0, n1, n1, colOut);
-          mb.tri(p00, p11, p01, n0, n1, n0, colOut);
-
-          // 내벽
-          const q00 = [rIn*c0, y0, rIn*s0], q10 = [rIn*c1, y0, rIn*s1];
-          const q11 = [rIn*c1, y1, rIn*s1], q01 = [rIn*c0, y1, rIn*s0];
-          mb.tri(q00, q11, q10, ni0, ni1, ni1, colIn);
-          mb.tri(q00, q01, q11, ni0, ni0, ni1, colIn);
-
-          // 상하 링 캡
-          mb.quad(q01, p01, p11, q11, [0, 1, 0], colOut);
-          mb.quad(p00, q00, q10, p10, [0, -1, 0], colOut);
-        }
-
-        // 좌측(a=PI, X<0) 및 우측(a=2*PI, X>0) Z=0 절단면 황동색 마감
-        if (!skipFn || !skipFn(Math.PI, 0.5 * (y0 + y1))) {
-          mb.quad([-rOut, y0, 0], [-rIn, y0, 0], [-rIn, y1, 0], [-rOut, y1, 0], [0, 0, 1], colCut);
-        }
-        if (!skipFn || !skipFn(Math.PI * 2, 0.5 * (y0 + y1))) {
-          mb.quad([rIn, y0, 0], [rOut, y0, 0], [rOut, y1, 0], [rIn, y1, 0], [0, 0, 1], colCut);
-        }
-      }
-
-      // 온전한 원기둥(뒤쪽 배치 전열관용)
-      function addSolidTube(mb, cx, cz, r, y0, y1, segs, col) {
-        for (let i = 0; i < segs; i++) {
-          const a0 = (i / segs) * Math.PI * 2;
-          const a1 = ((i + 1) / segs) * Math.PI * 2;
-          const c0 = Math.cos(a0), s0 = Math.sin(a0);
-          const c1 = Math.cos(a1), s1 = Math.sin(a1);
-          const p00 = [cx + r*c0, y0, cz + r*s0], p10 = [cx + r*c1, y0, cz + r*s1];
-          const p11 = [cx + r*c1, y1, cz + r*s1], p01 = [cx + r*c0, y1, cz + r*s0];
-          mb.tri(p00, p10, p11, [c0,0,s0], [c1,0,s1], [c1,0,s1], col);
-          mb.tri(p00, p11, p01, [c0,0,s0], [c1,0,s1], [c0,0,s0], col);
-        }
-      }
-
-      // 정면 절단선(Z=0)에 놓인 반절개 중공 전열관 (내부 파란 통로가 훤히 보임!)
-      function addCutFrontTube(mb, cx, rIn, rOut, y0, y1, segs) {
-        for (let i = 0; i < segs; i++) {
-          const a0 = Math.PI + (i / segs) * Math.PI;
-          const a1 = Math.PI + ((i + 1) / segs) * Math.PI;
-          const c0 = Math.cos(a0), s0 = Math.sin(a0);
-          const c1 = Math.cos(a1), s1 = Math.sin(a1);
-          mb.tri([cx+rOut*c0,y0,rOut*s0], [cx+rOut*c1,y0,rOut*s1], [cx+rOut*c1,y1,rOut*s1], [c0,0,s0],[c1,0,s1],[c1,0,s1], COL.tubeOuter);
-          mb.tri([cx+rOut*c0,y0,rOut*s0], [cx+rOut*c1,y1,rOut*s1], [cx+rOut*c0,y1,rOut*s0], [c0,0,s0],[c1,0,s1],[c0,0,s0], COL.tubeOuter);
-          mb.tri([cx+rIn*c0,y0,rIn*s0], [cx+rIn*c1,y1,rIn*s1], [cx+rIn*c1,y0,rIn*s1], [-c0,0,-s0],[-c1,0,-s1],[-c1,0,-s1], COL.tubeInner);
-          mb.tri([cx+rIn*c0,y0,rIn*s0], [cx+rIn*c0,y1,rIn*s0], [cx+rIn*c1,y1,rIn*s1], [-c0,0,-s0],[-c0,0,-s0],[-c1,0,-s1], COL.tubeInner);
-        }
-        mb.quad([cx - rOut, y0, 0], [cx - rIn, y0, 0], [cx - rIn, y1, 0], [cx - rOut, y1, 0], [0,0,1], COL.cutBrass);
-        mb.quad([cx + rIn, y0, 0], [cx + rOut, y0, 0], [cx + rOut, y1, 0], [cx + rIn, y1, 0], [0,0,1], COL.cutBrass);
-      }
-
-      // 반구형 플레넘 쉘 (하부 dir=-1, 상부 dir=+1, 뒤쪽 반원 Z<=0 + 황동 단면)
-      function addHalfHemisphere(mb, rIn, rOut, yBase, heightY, dir, segsTh, segsPhi, colIn, holeXMin, holeXMax) {
-        for (let p = 0; p < segsPhi; p++) {
-          const ph0 = (p / segsPhi) * (Math.PI * 0.5);
-          const ph1 = ((p + 1) / segsPhi) * (Math.PI * 0.5);
-          const rO0 = rOut * Math.cos(ph0), yO0 = yBase + dir * heightY * Math.sin(ph0);
-          const rO1 = rOut * Math.cos(ph1), yO1 = yBase + dir * heightY * Math.sin(ph1);
-          const rI0 = rIn * Math.cos(ph0),  yI0 = yBase + dir * (heightY - 0.045) * Math.sin(ph0);
-          const rI1 = rIn * Math.cos(ph1),  yI1 = yBase + dir * (heightY - 0.045) * Math.sin(ph1);
-
-          for (let i = 0; i < segsTh; i++) {
-            const a0 = Math.PI + (i / segsTh) * Math.PI;
-            const a1 = Math.PI + ((i + 1) / segsTh) * Math.PI;
-            const c0 = Math.cos(a0), s0 = Math.sin(a0);
-            const c1 = Math.cos(a1), s1 = Math.sin(a1);
-            // 상단 중앙관/출구관 구멍 비우기
-            const xMid = 0.5 * rO0 * (c0 + c1);
-            if (ph0 > 1.15 && Math.abs(xMid) < R_CENT_OUT) continue;
-            if (holeXMin !== null && ph0 > 0.55 && xMid > holeXMin && xMid < holeXMax) continue;
-
-            const n0 = [c0*Math.cos(ph0), dir*Math.sin(ph0), s0*Math.cos(ph0)];
-            const n1 = [c1*Math.cos(ph1), dir*Math.sin(ph1), s1*Math.cos(ph1)];
-            mb.tri([rO0*c0,yO0,rO0*s0], [rO0*c1,yO0,rO0*s1], [rO1*c1,yO1,rO1*s1], n0,n0,n1, COL.steelOuter);
-            mb.tri([rO0*c0,yO0,rO0*s0], [rO1*c1,yO1,rO1*s1], [rO1*c0,yO1,rO1*s0], n0,n1,n1, COL.steelOuter);
-
-            const ni0 = [-n0[0], -n0[1], -n0[2]], ni1 = [-n1[0], -n1[1], -n1[2]];
-            mb.tri([rI0*c0,yI0,rI0*s0], [rI1*c1,yI1,rI1*s1], [rI0*c1,yI0,rI0*s1], ni0,ni1,ni0, colIn);
-            mb.tri([rI0*c0,yI0,rI0*s0], [rI1*c0,yI1,rI0*s0], [rI1*c1,yI1,rI1*s1], ni0,ni1,ni1, colIn);
-          }
-
-          // Z = 0 좌우 아치 단면 (황동색)
-          if (!(ph0 > 1.15 && rO0 < R_CENT_OUT + 0.02)) {
-            mb.quad([-rO0, yO0, 0], [-rI0, yI0, 0], [-rI1, yI1, 0], [-rO1, yO1, 0], [0,0,1], COL.cutBrass);
-            if (!(holeXMin !== null && rO0 > holeXMin && rO1 < holeXMax)) {
-              mb.quad([rI0, yI0, 0], [rO0, yO0, 0], [rO1, yO1, 0], [rI1, yI1, 0], [0,0,1], COL.cutBrass);
-            }
-          }
-        }
-      }
-
-      // 수평 Z-pipe 반절개 중공 배관 (좌측 -X에서 케이싱 외벽까지 연결)
-      function addHalfHorizontalZPipe(mb, xLeft, xRight, yCenter, rIn, rOut, segs) {
-        // 뒤쪽 반원(Z <= 0): phi in [0, PI] -> y = yCenter + r*cos(phi), z = -r*sin(phi)
-        for (let i = 0; i < segs; i++) {
-          const p0 = (i / segs) * Math.PI;
-          const p1 = ((i + 1) / segs) * Math.PI;
-          const cy0 = Math.cos(p0), sz0 = -Math.sin(p0);
-          const cy1 = Math.cos(p1), sz1 = -Math.sin(p1);
-
-          mb.tri([xLeft, yCenter+rOut*cy0, rOut*sz0], [xRight, yCenter+rOut*cy0, rOut*sz0], [xRight, yCenter+rOut*cy1, rOut*sz1], [0,cy0,sz0],[0,cy0,sz0],[0,cy1,sz1], COL.zPipeOuter);
-          mb.tri([xLeft, yCenter+rOut*cy0, rOut*sz0], [xRight, yCenter+rOut*cy1, rOut*sz1], [xLeft, yCenter+rOut*cy1, rOut*sz1], [0,cy0,sz0],[0,cy1,sz1],[0,cy1,sz1], COL.zPipeOuter);
-
-          mb.tri([xLeft, yCenter+rIn*cy0, rIn*sz0], [xRight, yCenter+rIn*cy1, rIn*sz1], [xRight, yCenter+rIn*cy0, rIn*sz0], [0,-cy0,-sz0],[0,-cy1,-sz1],[0,-cy0,-sz0], COL.zPipeInner);
-          mb.tri([xLeft, yCenter+rIn*cy0, rIn*sz0], [xLeft, yCenter+rIn*cy1, rIn*sz1], [xRight, yCenter+rIn*cy1, rIn*sz1], [0,-cy0,-sz0],[0,-cy1,-sz1],[0,-cy1,-sz1], COL.zPipeInner);
-        }
-        // Z = 0 위/아래 배관 벽 절단면 (황동색)
-        mb.quad([xLeft, yCenter+rIn, 0], [xRight, yCenter+rIn, 0], [xRight, yCenter+rOut, 0], [xLeft, yCenter+rOut, 0], [0,0,1], COL.cutBrass);
-        mb.quad([xLeft, yCenter-rOut, 0], [xRight, yCenter-rOut, 0], [xRight, yCenter-rIn, 0], [xLeft, yCenter-rIn, 0], [0,0,1], COL.cutBrass);
-      }
-
-      // 3D 곡선 경로를 따라가는 매끈한 유동 가이드 파이프 + 화살촉 콘 생성
-      function buildPathTubeMesh(pts, radius, colStart, colEnd, numCones) {
-        const mb = new MeshBuilder();
-        const segs = 10;
-        for (let i = 0; i < pts.length - 1; i++) {
-          const p0 = pts[i], p1 = pts[i + 1];
-          let tx = p1[0] - p0[0], ty = p1[1] - p0[1], tz = p1[2] - p0[2];
-          const len = Math.hypot(tx, ty, tz) || 1;
-          tx /= len; ty /= len; tz /= len;
-          // 수직 기저 벡터 2개 생성
-          let ux = -tz, uy = 0, uz = tx;
-          if (Math.hypot(ux, uy, uz) < 0.05) { ux = 1; uy = 0; uz = 0; }
-          const uLen = Math.hypot(ux, uy, uz);
-          ux /= uLen; uy /= uLen; uz /= uLen;
-          const vx = ty * uz - tz * uy, vy = tz * ux - tx * uz, vz = tx * uy - ty * ux;
-
-          const f = i / (pts.length - 1);
-          const col = [
-            colStart[0] + (colEnd[0] - colStart[0]) * f,
-            colStart[1] + (colEnd[1] - colStart[1]) * f,
-            colStart[2] + (colEnd[2] - colStart[2]) * f
-          ];
-
-          for (let s = 0; s < segs; s++) {
-            const a0 = (s / segs) * Math.PI * 2;
-            const a1 = ((s + 1) / segs) * Math.PI * 2;
-            const n0 = [ux*Math.cos(a0)+vx*Math.sin(a0), uy*Math.cos(a0)+vy*Math.sin(a0), uz*Math.cos(a0)+vz*Math.sin(a0)];
-            const n1 = [ux*Math.cos(a1)+vx*Math.sin(a1), uy*Math.cos(a1)+vy*Math.sin(a1), uz*Math.cos(a1)+vz*Math.sin(a1)];
-            const q00 = [p0[0]+radius*n0[0], p0[1]+radius*n0[1], p0[2]+radius*n0[2]];
-            const q10 = [p0[0]+radius*n1[0], p0[1]+radius*n1[1], p0[2]+radius*n1[2]];
-            const q11 = [p1[0]+radius*n1[0], p1[1]+radius*n1[1], p1[2]+radius*n1[2]];
-            const q01 = [p1[0]+radius*n0[0], p1[1]+radius*n0[1], p1[2]+radius*n0[2]];
-            mb.tri(q00, q10, q11, n0, n1, n1, col);
-            mb.tri(q00, q11, q01, n0, n1, n0, col);
-          }
-
-          // 중간중간 진행 방향 원뿔(화살촉) 부착
-          if (numCones > 0 && i > 1 && i < pts.length - 2 && i % Math.max(2, Math.floor(pts.length / (numCones + 1))) === 0) {
-            const rc = radius * 2.8, hc = radius * 6.0;
-            const tip = [p0[0] + tx * hc, p0[1] + ty * hc, p0[2] + tz * hc];
-            for (let s = 0; s < segs; s++) {
-              const a0 = (s / segs) * Math.PI * 2, a1 = ((s + 1) / segs) * Math.PI * 2;
-              const n0 = [ux*Math.cos(a0)+vx*Math.sin(a0), uy*Math.cos(a0)+vy*Math.sin(a0), uz*Math.cos(a0)+vz*Math.sin(a0)];
-              const n1 = [ux*Math.cos(a1)+vx*Math.sin(a1), uy*Math.cos(a1)+vy*Math.sin(a1), uz*Math.cos(a1)+vz*Math.sin(a1)];
-              mb.tri([p0[0]+rc*n0[0], p0[1]+rc*n0[1], p0[2]+rc*n0[2]], [p0[0]+rc*n1[0], p0[1]+rc*n1[1], p0[2]+rc*n1[2]], tip, n0, n1, [tx,ty,tz], col);
-            }
-          }
-        }
-        return mb.upload();
-      }
-
-      // 단위 구체 메쉬 (구슬 입자 렌더링용)
-      function buildUnitSphere(latSegs, lonSegs, col) {
-        const mb = new MeshBuilder();
-        for (let i = 0; i < latSegs; i++) {
-          const th0 = (i / latSegs) * Math.PI, th1 = ((i + 1) / latSegs) * Math.PI;
-          for (let j = 0; j < lonSegs; j++) {
-            const ph0 = (j / lonSegs) * Math.PI * 2, ph1 = ((j + 1) / lonSegs) * Math.PI * 2;
-            const p = (th, ph) => [Math.sin(th)*Math.cos(ph), Math.cos(th), Math.sin(th)*Math.sin(ph)];
-            const p00 = p(th0, ph0), p10 = p(th1, ph0), p11 = p(th1, ph1), p01 = p(th0, ph1);
-            mb.tri(p00, p10, p11, p00, p10, p11, col);
-            mb.tri(p00, p11, p01, p00, p11, p01, col);
-          }
-        }
-        return mb.upload();
-      }
-
-      // ==================== 5. IHX 전체 3D CAD 어셈블리 생성 ====================
-      const mainMB = new MeshBuilder();
-
-      const yTsBotL = zToY(Z.tsBotLow), yTsBotH = zToY(Z.tsBotTop);
-      const yOutB = zToY(Z.outWinBot),  yOutT = zToY(Z.outWinTop);
-      const yInB  = zToY(Z.inWinBot),   yInT  = zToY(Z.inWinTop), yInMid = zToY(Z.inWinMid);
-      const yTsTopL = zToY(Z.tsTopLow), yTsTopH = zToY(Z.tsTopHigh);
-      const yBowl = zToY(Z.bowlBot),    yDome = zToY(Z.domeTop), yPipeTop = zToY(Z.pipeTop);
-
-      // (A) 바깥 웰 케이싱: 높이 구간별로 나누어 Z-pipe 구멍과 하단 출구 창을 진짜로 뚫어 놓음!
-      // 1) 상부 정체 구간 외벽 (5.10 ~ 5.285 m): 막혀 있음
-      addHalfHollowCylinder(mainMB, R_CASE_IN, R_CASE_OUT, yInT, yTsTopL, 32, COL.steelOuter, COL.steelInner, COL.cutBrass, null);
-      // 2) Z-pipe 높이 구간 (4.78 ~ 5.10 m): 좌측(a near PI)에 Z-pipe 구멍 개방!
-      addHalfHollowCylinder(mainMB, R_CASE_IN, R_CASE_OUT, yInB, yInT, 32, COL.steelOuter, COL.steelInner, COL.cutBrass,
-        (a) => a < Math.PI + 0.34);
-      // 3) 주 열교환 구간 외벽 (2.50 ~ 4.78 m): 막혀 있음
-      addHalfHollowCylinder(mainMB, R_CASE_IN, R_CASE_OUT, yOutT, yInB, 32, COL.steelOuter, COL.steelInner, COL.cutBrass, null);
-      // 4) 하단 1차측 출구 창 구간 (2.32 ~ 2.50 m): 좌우 단면 및 둘레에 창문 슬롯 개방! (기둥 3개만 남김)
-      addHalfHollowCylinder(mainMB, R_CASE_IN, R_CASE_OUT, yTsBotH, yOutT, 32, COL.steelOuter, COL.steelInner, COL.cutBrass,
-        (a) => {
-          if (a < Math.PI + 0.35 || a > Math.PI * 2 - 0.35) return true; // 좌우 절단면 창문 완전 개방!
-          return Math.sin(a * 5.0) > -0.35; // 뒤쪽 둘레에도 창문 슬롯 뚫음
-        });
-
-      // (B) 좌측 수평 Z-pipe 배관 (높이 4.939 m, 반절개되어 내부 통로가 케이싱 구멍으로 직결!)
-      const rZIn = (yInT - yInB) * 0.5, rZOut = rZIn + 0.032;
-      addHalfHorizontalZPipe(mainMB, -1.32, -R_CASE_IN, yInMid, rZIn, rZOut, 18);
-
-      // (C) 상부 관판 & 하부 관판 (앞줄 4개 전열관 위치 [-0.50, -0.33, +0.33, +0.50]에 실제 관통 구멍 뚫음!)
-      const frontTubeXs = [-0.51, -0.33, 0.33, 0.51];
-      const rFtIn = 0.025, rFtOut = 0.035; // 단면 가독성을 위해 대표 전열관 직경을 보기 좋게 표현
-
-      function addPerforatedTubesheet(yLow, yHigh) {
-        // 뒤쪽 반원 몸체
-        addHalfHollowCylinder(mainMB, R_CENT_OUT, R_CASE_OUT, yLow, yHigh, 32, COL.tubesheet, COL.tubesheet, COL.cutBrass,
-          (a) => a < Math.PI + 0.01 || a > Math.PI * 2 - 0.01);
-        // Z = 0 단면에서 전열관 구멍 4곳을 비워 두고 황동색 관판 단면 채우기
-        const spansLeft = [[-R_CASE_OUT, -0.51 - rFtIn], [-0.51 + rFtIn, -0.33 - rFtIn], [-0.33 + rFtIn, -R_CENT_OUT]];
-        const spansRight = [[R_CENT_OUT, 0.33 - rFtIn], [0.33 + rFtIn, 0.51 - rFtIn], [0.51 + rFtIn, R_CASE_OUT]];
-        spansLeft.concat(spansRight).forEach(([x0, x1]) => {
-          mainMB.quad([x0, yLow, 0.001], [x1, yLow, 0.001], [x1, yHigh, 0.001], [x0, yHigh, 0.001], [0, 0, 1], COL.cutBrass);
-        });
-      }
-      addPerforatedTubesheet(yTsTopL, yTsTopH);
-      addPerforatedTubesheet(yTsBotL, yTsBotH);
-
-      // (D) 정면 절단선(Z = 0)에 놓인 대표 반절개 전열관 4개 (하부 반구 -> 하부관판 관통 -> 상부관판 관통 -> 상부 돔!)
-      frontTubeXs.forEach(tx => {
-        addCutFrontTube(mainMB, tx, rFtIn, rFtOut, yTsBotL, yTsTopH, 12);
-      });
-
-      // 뒤쪽 도넛 공간에 입체 원통형 전열관 다발 배치 (실제 3,026개를 대표하는 3겹 원형 배열)
-      [0.27, 0.41, 0.55].forEach((rr, idx) => {
-        const cnt = 9 + idx * 4;
-        for (let k = 0; k < cnt; k++) {
-          const a = Math.PI + ((k + 0.5) / cnt) * Math.PI;
-          if (Math.sin(a) > -0.16) continue; // 정면 절단면(Z=0)과 겹치지 않게 뒤쪽에만 배치
-          addSolidTube(mainMB, rr * Math.cos(a), rr * Math.sin(a), 0.020, yTsBotH, yTsTopL, 10, COL.tubeOuter);
-        }
-      });
-
-      // (E) 한가운데 2차측 중앙 하강관 (외경 0.324 m, 반절개되어 꼭대기 -> 하부 반구 바닥 직강하 통로 노출!)
-      addHalfHollowCylinder(mainMB, R_CENT_IN, R_CENT_OUT, yBowl + 0.16, yPipeTop, 26, COL.centerPipe, [0.10, 0.32, 0.72], COL.cutBrass, null);
-
-      // (F) 하부 반구 플레넘(유턴 그릇) & 상부 반구 플레넘 + 우측 상단 2차 출구관
-      addHalfHemisphere(mainMB, R_CASE_IN, R_CASE_OUT, yTsBotL, yTsBotL - yBowl, -1, 28, 10, [0.16, 0.40, 0.78], null, null);
-      addHalfHemisphere(mainMB, R_CASE_IN, R_CASE_OUT, yTsTopH, yDome - yTsTopH, +1, 28, 10, [0.75, 0.44, 0.14], 0.30, 0.48);
-      // 우측 상단 2차측 출구관 (반절개)
-      for (let i = 0; i < 16; i++) {
-        const a0 = Math.PI + (i / 16) * Math.PI, a1 = Math.PI + ((i + 1) / 16) * Math.PI;
-        const cx = 0.39, rI = 0.065, rO = 0.088, y0 = yDome - 0.10, y1 = yPipeTop;
-        const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
-        mainMB.tri([cx+rO*c0,y0,rO*s0], [cx+rO*c1,y0,rO*s1], [cx+rO*c1,y1,rO*s1], [c0,0,s0],[c1,0,s1],[c1,0,s1], COL.outPipe);
-        mainMB.tri([cx+rO*c0,y0,rO*s0], [cx+rO*c1,y1,rO*s1], [cx+rO*c0,y1,rO*s0], [c0,0,s0],[c1,0,s1],[c0,0,s0], COL.outPipe);
-        mainMB.tri([cx+rI*c0,y0,rI*s0], [cx+rI*c1,y1,rI*s1], [cx+rI*c1,y0,rI*s1], [-c0,0,-s0],[-c1,0,-s1],[-c1,0,-s1], [0.65,0.32,0.08]);
-        mainMB.tri([cx+rI*c0,y0,rI*s0], [cx+rI*c0,y1,rI*s0], [cx+rI*c1,y1,rI*s1], [-c0,0,-s0],[-c0,0,-s0],[-c1,0,-s1], [0.65,0.32,0.08]);
-      }
-      mainMB.quad([0.39-0.088, yDome-0.10, 0], [0.39-0.065, yDome-0.10, 0], [0.39-0.065, yPipeTop, 0], [0.39-0.088, yPipeTop, 0], [0,0,1], COL.cutBrass);
-      mainMB.quad([0.39+0.065, yDome-0.10, 0], [0.39+0.088, yDome-0.10, 0], [0.39+0.088, yPipeTop, 0], [0.39+0.065, yPipeTop, 0], [0,0,1], COL.cutBrass);
-
-      const ihxMesh = mainMB.upload();
-
-      // (G) 정체구간(4.939 ~ 5.285 m) & 알짜 열교환 구간(2.372 ~ 4.939 m) 반투명 하이라이트 링 메쉬
-      const stagMB = new MeshBuilder();
-      addHalfHollowCylinder(stagMB, R_CENT_OUT + 0.01, R_CASE_IN - 0.01, yInMid, yTsTopL, 24, [0.96, 0.62, 0.07], [0.96, 0.62, 0.07], [0.96, 0.62, 0.07], null);
-      const stagMesh = stagMB.upload();
-
-      const actMB = new MeshBuilder();
-      addHalfHollowCylinder(actMB, R_CENT_OUT + 0.01, R_CASE_IN - 0.01, yOutB + 0.04, yInMid, 24, [0.06, 0.72, 0.50], [0.06, 0.72, 0.50], [0.06, 0.72, 0.50], null);
-      const actMesh = actMB.upload();
-
-      // ==================== 6. 연속 3D 유동 경로(Streamlines) 정의 ====================
-      function samplePolyline(ctrlPts, subdiv) {
-        const out = [];
-        for (let i = 0; i < ctrlPts.length - 1; i++) {
-          const a = ctrlPts[i], b = ctrlPts[i + 1];
-          const n = (i === ctrlPts.length - 2) ? subdiv + 1 : subdiv;
-          for (let k = 0; k < n; k++) {
-            const t = k / subdiv;
-            out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
-          }
-        }
-        return out;
-      }
-
-      // 1차측 대표 경로 2갈래: Z-pipe(-1.28) 진입 -> 전열관 바깥 빈 틈새(x = -0.42 및 +0.42) 하강 -> 하단 옆구리 출구창(2.40 m) 배출!
-      const priPathA = samplePolyline([
-        [-1.28, yInMid, -0.02],
-        [-0.68, yInMid, -0.02],
-        [-0.42, yInMid - 0.04, -0.02],
-        [-0.42, yOutB + 0.09, -0.02],
-        [-0.72, yOutB + 0.06, -0.02],
-        [-1.08, yOutB - 0.04, -0.02]
-      ], 10);
-
-      const priPathB = samplePolyline([
-        [-1.28, yInMid + 0.03, -0.06],
-        [-0.55, yInMid + 0.02, -0.22],
-        [0.00,  yInMid - 0.02, -0.34],
-        [0.42,  yInMid - 0.06, -0.04],
-        [0.42,  yOutB + 0.09,  -0.04],
-        [0.74,  yOutB + 0.06,  -0.04],
-        [1.08,  yOutB - 0.04,  -0.04]
-      ], 9);
-
-      // 2차측 대표 경로 2갈래: 중앙관(x=0) 직강하 -> 하부 반구 바닥 유턴 -> 반절개 전열관 구멍 안쪽(x = +0.33, -0.33) 상승 -> 상부 반구 -> 우측 출구관(x=0.39)!
-      const secPathA = samplePolyline([
-        [0.03,  yPipeTop - 0.02, -0.01],
-        [0.03,  yBowl + 0.22,    -0.01],
-        [0.08,  yBowl + 0.07,    -0.01],
-        [0.24,  yBowl + 0.09,    -0.01],
-        [0.33,  yTsBotL - 0.02,  -0.005],
-        [0.33,  yTsTopH + 0.04,  -0.005],
-        [0.37,  yDome - 0.14,    -0.01],
-        [0.39,  yPipeTop - 0.02, -0.01]
-      ], 10);
-
-      const secPathB = samplePolyline([
-        [-0.03, yPipeTop - 0.02, -0.02],
-        [-0.03, yBowl + 0.22,    -0.02],
-        [-0.10, yBowl + 0.07,    -0.02],
-        [-0.25, yBowl + 0.09,    -0.02],
-        [-0.33, yTsBotL - 0.02,  -0.005],
-        [-0.33, yTsTopH + 0.05,  -0.005],
-        [0.00,  yDome - 0.14,    -0.18],
-        [0.37,  yDome - 0.12,    -0.04],
-        [0.39,  yPipeTop - 0.02, -0.02]
-      ], 9);
-
-      const priRibbonA = buildPathTubeMesh(priPathA, 0.010, [0.95, 0.24, 0.22], [0.22, 0.74, 0.96], 4);
-      const priRibbonB = buildPathTubeMesh(priPathB, 0.009, [0.95, 0.24, 0.22], [0.22, 0.74, 0.96], 4);
-      const secRibbonA = buildPathTubeMesh(secPathA, 0.010, [0.20, 0.52, 0.98], [0.98, 0.64, 0.12], 5);
-      const secRibbonB = buildPathTubeMesh(secPathB, 0.009, [0.20, 0.52, 0.98], [0.98, 0.64, 0.12], 5);
-
-      const sphereHot  = buildUnitSphere(10, 14, [1.00, 0.28, 0.24]);
-      const sphereWarm = buildUnitSphere(10, 14, [0.98, 0.62, 0.18]);
-      const sphereCool = buildUnitSphere(10, 14, [0.22, 0.76, 0.98]);
-      const sphereBlue = buildUnitSphere(10, 14, [0.24, 0.56, 1.00]);
-
-      function evalPath(pts, u) {
-        const f = Math.max(0, Math.min(0.9999, u)) * (pts.length - 1);
-        const idx = Math.floor(f), w = f - idx;
-        const a = pts[idx], b = pts[idx + 1];
-        return [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w];
-      }
-
-      // ==================== 7. 카메라 및 인터랙션 상태 ====================
-      let camYaw = -0.38, camPitch = 0.20, camDist = 3.55;
-      let targetCenter = [0.0, 0.0, 0.0];
-      let targetYaw = camYaw, targetPitch = camPitch, targetDist = camDist, targetPan = [0, 0, 0];
-
-      let mode = 'both';   // 'both' | 'trace1' | 'trace2' | 'active'
+      let activeTab = '2d';   // '2d' | '3d'
+      let focusMode = 'all';  // 'all' | 'pri' | 'sec' | 'active'
       let playing = true;
-      let speedMul = 0.35; // 기본 느린 속도
-      let showLabels = true;
-      let simPhase = 0.0;
-      let lastTime = performance.now();
+      let speed = 0.45;
+      let phase = 0.0;
+      let lastT = performance.now();
 
-      const banner = document.getElementById('step-banner');
-      const labelsDiv = document.getElementById('labels');
+      const c2d = document.getElementById('canvas2d');
+      const ctx = c2d.getContext('2d');
+      const glCanvas = document.getElementById('glcanvas');
+      const camBar = document.getElementById('cam-bar');
+      const labels3d = document.getElementById('labels3d');
 
-      const PIN_DEFS = [
-        { cls: 'red',   pos: [-1.15, yInMid + 0.14, 0.02], text: '1차측 옆문 입구 (Z-pipe, 4.939 m, 450 °C)' },
-        { cls: 'amber', pos: [-0.72, 0.5*(yInT+yTsTopH), 0.04], text: '상부 정체 구간 (4.939~5.369 m, 1차 유동 막힘)' },
-        { cls: 'green', pos: [0.86,  0.0, 0.02], text: '알짜 열교환 구간 (active = 2.567 m)' },
-        { cls: 'blue',  pos: [-1.02, yOutB - 0.12, 0.02], text: '1차측 하단 출구 창 (2.372 m -> 저온풀 351 °C)' },
-        { cls: 'blue',  pos: [-0.02, yPipeTop + 0.12, 0.02], text: '2차측 중앙관 입구 (301 °C 바닥까지 직강하)' },
-        { cls: 'amber', pos: [0.58,  yPipeTop + 0.05, 0.02], text: '2차측 상부 출구 (445 °C 배출)' },
-        { cls: 'blue',  pos: [0.00,  yBowl - 0.11, 0.02], text: '하부 반구 그릇 (180도 유턴 -> 3,026개 튜브 구멍 진입)' }
-      ];
-      const pinEls = PIN_DEFS.map(d => {
-        const el = document.createElement('div');
-        el.className = 'pin ' + d.cls;
-        el.textContent = d.text;
-        labelsDiv.appendChild(el);
-        return el;
-      });
-
-      // 카메라 프리셋 버튼
-      const CAM_PRESETS = {
-        iso:   { yaw: -0.38, pitch: 0.20, dist: 3.55, pan: [0, 0, 0] },
-        front: { yaw: 0.00,  pitch: 0.02, dist: 3.45, pan: [0, 0, 0] },
-        top:   { yaw: 0.00,  pitch: 1.32, dist: 3.20, pan: [0, 0.15, 0] },
-        zpipe: { yaw: -0.25, pitch: 0.14, dist: 2.05, pan: [-0.32, 0.65, 0] }
+      const DESC = {
+        all: {
+          title: '핵심 포인트: 누가 관 안이고 누가 관 밖인가?',
+          body: '<b>1차측(빨강->하늘)</b>은 파이프 안이 아니라, 큰 통 안을 가득 채운 <b>바탕 국물(3,026개 관 바깥 빈 공간 전체)</b>입니다.<br><br><b>2차측(파랑->주황)</b>은 한가운데 <b>굵은 중앙관</b>으로 바닥까지 곧장 내려간 뒤, 바닥 그릇에서 유턴해 <b>3,026개 얇은 관 구멍 안쪽</b>으로만 타고 올라옵니다!'
+        },
+        pri: {
+          title: '1차측 경로: 옆문(4.939 m) -> 관 바깥 공간 -> 하단 옆창(2.372 m)',
+          body: '노심에서 뜨거워진 <b>1차 나트륨(450 °C)</b>이 왼쪽 <b>Z-pipe 옆문</b>으로 들어옵니다. 위쪽과 아래쪽 끝은 두꺼운 관판(철판)으로 막혀 있어 못 가고, <b>3,026개 전열관 사이사이 바깥 틈새</b>를 타고 내려가며 351 °C로 식은 뒤 <b>하단 옆창</b>으로 빠져나갑니다.'
+        },
+        sec: {
+          title: '2차측 경로: 중앙관 직강하 -> 바닥 그릇 유턴 -> 3,026개 관 안쪽 상승',
+          body: '차가운 <b>2차 나트륨(301 °C)</b>은 정중앙 <b>굵은 관(0.324 m)</b>을 타고 데워지지 않은 채 맨 바닥 반구 그릇까지 직행합니다. 그다음 바닥에서 180도 유턴하여 <b>3,026개 얇은 관의 구멍 안쪽</b>으로 일제히 올라가며 445 °C로 가열됩니다.'
+        },
+        active: {
+          title: '왜 파이프 길이(3.137 m) 중 2.567 m만 열교환에 쓰이나?',
+          body: '전열관은 상부 관판(5.369 m)부터 하부 관판(2.232 m)까지 <b>3.137 m</b> 길이로 꽂혀 있습니다. 하지만 1차측이 <b>4.939 m 옆문</b>으로 들어와 <b>2.372 m 옆창</b>으로 나가기 때문에, 입구 위쪽 <b>0.43 m(노란 빗금)</b>는 1차측이 흐르지 않는 막다른 천장(정체 구간)입니다.'
+        }
       };
-      document.querySelectorAll('.cam-btn').forEach(btn => {
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          const p = CAM_PRESETS[btn.dataset.cam];
-          targetYaw = p.yaw; targetPitch = p.pitch; targetDist = p.dist; targetPan = p.pan.slice();
-          document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b === btn));
+          activeTab = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+          c2d.style.display = activeTab === '2d' ? 'block' : 'none';
+          glCanvas.style.display = activeTab === '3d' ? 'block' : 'none';
+          camBar.style.display = activeTab === '3d' ? 'flex' : 'none';
+          labels3d.style.display = activeTab === '3d' ? 'block' : 'none';
         });
       });
 
-      document.querySelectorAll('.mode-btn').forEach(btn => {
+      document.querySelectorAll('.focus-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          mode = btn.dataset.mode;
-          simPhase = 0.0; // 단계별 추적을 처음(입구)부터 볼 수 있게 리셋
-          document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b === btn));
+          focusMode = btn.dataset.focus;
+          document.querySelectorAll('.focus-btn').forEach(b => b.classList.toggle('active', b === btn));
+          document.getElementById('desc-title').textContent = DESC[focusMode].title;
+          document.getElementById('desc-body').innerHTML = DESC[focusMode].body;
         });
       });
 
@@ -886,210 +310,920 @@
         btnPlay.textContent = playing ? '일시정지' : '재생';
         btnPlay.classList.toggle('active', playing);
       });
-
       const speedRange = document.getElementById('speed-range');
       const speedTxt = document.getElementById('speed-txt');
       speedRange.addEventListener('input', () => {
-        speedMul = parseFloat(speedRange.value);
-        speedTxt.textContent = speedMul.toFixed(2) + 'x';
+        speed = parseFloat(speedRange.value);
+        speedTxt.textContent = speed.toFixed(2) + 'x';
       });
 
-      document.getElementById('chk-labels').addEventListener('change', e => {
-        showLabels = e.target.checked;
-        labelsDiv.style.display = showLabels ? 'block' : 'none';
-      });
-
-      // 마우스 회전 및 휠 줌
-      let dragging = false, lx = 0, ly = 0;
-      canvas.addEventListener('pointerdown', e => {
-        dragging = true; lx = e.clientX; ly = e.clientY;
-        canvas.setPointerCapture(e.pointerId);
-      });
-      canvas.addEventListener('pointermove', e => {
-        if (!dragging) return;
-        targetYaw += (e.clientX - lx) * 0.008;
-        targetPitch = Math.max(-0.55, Math.min(1.42, targetPitch + (e.clientY - ly) * 0.007));
-        lx = e.clientX; ly = e.clientY;
-      });
-      canvas.addEventListener('pointerup', () => { dragging = false; });
-      canvas.addEventListener('pointercancel', () => { dragging = false; });
-      canvas.addEventListener('wheel', e => {
-        e.preventDefault();
-        targetDist = Math.max(1.6, Math.min(5.5, targetDist + e.deltaY * 0.0022));
-      }, { passive: false });
-
-      // ==================== 8. 드로우 헬퍼 및 메인 루프 ====================
-      function drawMesh(mesh, modelMat, unlit, alpha) {
-        gl.uniformMatrix4fv(loc.uModel, false, modelMat);
-        gl.uniform1f(loc.uUnlit, unlit ? 1.0 : 0.0);
-        gl.uniform1f(loc.uAlpha, alpha);
-
-        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.pos);
-        gl.enableVertexAttribArray(loc.aPos);
-        gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0);
-
-        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.norm);
-        gl.enableVertexAttribArray(loc.aNorm);
-        gl.vertexAttribPointer(loc.aNorm, 3, gl.FLOAT, false, 0, 0);
-
-        gl.bindBuffer(gl.ARRAY_BUFFER, mesh.col);
-        gl.enableVertexAttribArray(loc.aCol);
-        gl.vertexAttribPointer(loc.aCol, 3, gl.FLOAT, false, 0, 0);
-
-        gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+      // ==================== 작은 유선형 화살촉(Chevron) 그리기 헬퍼 ====================
+      function drawChevron2D(ctx, x, y, dx, dy, size, color, alpha) {
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len, uy = dy / len;
+        const px = -uy, py = ux;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(x + ux * size * 1.15, y + uy * size * 1.15);
+        ctx.lineTo(x - ux * size * 0.85 + px * size * 0.82, y - uy * size * 0.85 + py * size * 0.82);
+        ctx.lineTo(x - ux * size * 0.35, y - uy * size * 0.35);
+        ctx.lineTo(x - ux * size * 0.85 - px * size * 0.82, y - uy * size * 0.85 - py * size * 0.82);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
       }
 
-      function updateStepBanner(u) {
-        if (mode === 'both') {
-          banner.innerHTML = '<b>전체 대향류 보기:</b> 1차측(빨강->하늘)은 왼쪽 옆문(4.939 m)으로 들어와 <b>튜브 바깥 틈새</b>를 타고 내려가고, 2차측(파랑->주황)은 <b>정중앙 굵은 관</b>으로 바닥까지 직강하한 뒤 <b>얇은 튜브 구멍 안쪽</b>으로 올라옵니다.';
-        } else if (mode === 'active') {
-          banner.innerHTML = '<b>왜 2.567 m(active)인가?:</b> 초록색 구간(2.372 ~ 4.939 m)에서만 두 유체가 서로 스치며 열교환하고, 위쪽 주황색 구간(4.939 ~ 5.369 m, 0.43 m)은 상부 관판에 막혀 1차측 흐름이 없는 <b>정체 구간</b>입니다.';
-        } else if (mode === 'trace1') {
-          if (u < 0.24) {
-            banner.innerHTML = '<b>[1차측 추적 1/3단계 - 옆문 유입]:</b> 노심에서 <b>450 °C</b>로 데워진 1차 나트륨이 왼쪽 옆구리 <b>Z-pipe 구멍(z = 4.939 m)</b>을 통해 통 안으로 들어옵니다. (위쪽은 상부 관판으로 막혀 못 올라갑니다!)';
-          } else if (u < 0.76) {
-            banner.innerHTML = '<b>[1차측 추적 2/3단계 - 튜브 바깥 하강 및 냉각]:</b> 3,026개 전열관 <b>바깥쪽 빈 틈새</b>를 타고 아래로 천천히 내려가면서, 관 안의 2차측에 열을 빼앗겨 <b>450 °C -> 351 °C</b>로 식습니다.';
-          } else {
-            banner.innerHTML = '<b>[1차측 추적 3/3단계 - 하단 옆창 배출]:</b> 바닥 관판 바로 위에 뚫린 <b>하단 출구 창문(z = 2.372 m)</b>을 통해 바깥 수조(<b>1차 저온풀</b>)로 스르르 빠져나갑니다!';
+      // ==================== TAB 1: 2D 정밀 공학 단면도 + 우측 확대경 2개 ====================
+      function render2D(w, h) {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+
+        // 좌측 전체 단면 영역 (0 ~ 61% 폭), 우측 확대경 영역 (62% ~ 100% 폭)
+        const splitX = Math.floor(w * 0.61);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(splitX, 14);
+        ctx.lineTo(splitX, h - 14);
+        ctx.stroke();
+
+        // 높이 좌표계: z = 1.40 m (하단) ~ 6.45 m (상단) -> 전체가 절대 안 잘리고 한눈에 들어옴!
+        const cx = splitX * 0.545;
+        const pyTop = 48, pyBot = h - 34;
+        const zMin = 1.40, zMax = 6.45;
+        const sy = z => pyBot - ((z - zMin) / (zMax - zMin)) * (pyBot - pyTop);
+
+        const rCase = Math.min(splitX * 0.215, 112); // 케이싱 내경 반폭
+        const wallT = 7;                              // 케이싱 외벽 두께
+        const rCent = rCase * (0.324 / 1.295);       // 중앙관 외경 반폭 (정확히 25% 비례 = 약 27px)
+        const cWall = 4.5;
+
+        const yPipeTop = sy(6.28);
+        const yDomeTop = sy(5.95);
+        const yTsTopH  = sy(5.369);
+        const yTsTopL  = sy(5.285);
+        const yInTop   = sy(5.08);
+        const yInMid   = sy(4.939);
+        const yInBot   = sy(4.80);
+        const yOutTop  = sy(2.49);
+        const yOutMid  = sy(2.372);
+        const yTsBotH  = sy(2.315);
+        const yTsBotL  = sy(2.232);
+        const yBowlBot = sy(1.559);
+
+        const priAlpha = (focusMode === 'sec') ? 0.20 : 1.0;
+        const secAlpha = (focusMode === 'pri') ? 0.22 : 1.0;
+
+        // 제목
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('[전체 수직 절개 단면도] 머리부터 바닥까지 실제 높이 비례', splitX * 0.5, 24);
+
+        // 1) 바깥 저온풀(Cold Pool) 수조 배경
+        const yPoolSurf = sy(5.68);
+        ctx.fillStyle = '#eff6ff';
+        ctx.strokeStyle = '#bfdbfe';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(16, yPoolSurf, splitX - 32, pyBot - yPoolSurf + 14, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#1d4ed8';
+        ctx.font = '600 11px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('1차 저온풀 수조 (Cold Pool, 약 351 °C 액체 나트륨 속에 잠겨 있음)', 26, pyBot + 8);
+
+        // 2) 쉘 공간 전체를 채운 1차측 액체 나트륨 (빨강 450°C -> 하늘 351°C 그라데이션 바탕!)
+        ctx.save();
+        ctx.globalAlpha = priAlpha;
+        const shellGrad = ctx.createLinearGradient(0, yInMid, 0, yTsBotH);
+        shellGrad.addColorStop(0.0, '#fca5a5');
+        shellGrad.addColorStop(0.45, '#fdba74');
+        shellGrad.addColorStop(1.0, '#7dd3fc');
+        ctx.fillStyle = shellGrad;
+        ctx.fillRect(cx - rCase, yInMid, rCase * 2, yTsBotH - yInMid);
+
+        // Z-pipe 내부 1차측 뜨거운 나트륨 채움
+        ctx.fillStyle = '#f87171';
+        ctx.fillRect(cx - rCase - 76, yInTop, 78, yInBot - yInTop);
+        ctx.restore();
+
+        // 상부 정체 구간 (4.939 ~ 5.285 m): 노란색 + 사선 해칭!
+        ctx.save();
+        ctx.fillStyle = focusMode === 'active' ? '#fde047' : '#fef3c7';
+        ctx.fillRect(cx - rCase, yTsTopL, rCase * 2, yInMid - yTsTopL);
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let hx = cx - rCase + 8; hx < cx + rCase; hx += 12) {
+          ctx.moveTo(hx, yTsTopL + 2);
+          ctx.lineTo(hx - 10, yInMid - 2);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // 3) 하부 반구 그릇(2차 유턴 공간) & 상부 반구 돔(2차 출구 공간) 액체 채움
+        ctx.save();
+        ctx.globalAlpha = secAlpha;
+        // 하부 반구 (차가운 파란 2차측 301 °C)
+        ctx.fillStyle = '#60a5fa';
+        ctx.beginPath();
+        ctx.ellipse(cx, yTsBotL, rCase, yBowlBot - yTsBotL, 0, 0, Math.PI, false);
+        ctx.fill();
+
+        // 상부 반구 (뜨거워진 주황 2차측 445 °C) + 우측 상단 출구관
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.ellipse(cx, yTsTopH, rCase, yTsTopH - yDomeTop, 0, Math.PI, 0, false);
+        ctx.fill();
+        ctx.fillRect(cx + rCase * 0.44 - 11, yPipeTop, 22, yDomeTop - yPipeTop + 18);
+        ctx.restore();
+
+        // 4) 대표 전열관 기둥 6개 (좌 3개, 우 3개 — 관 벽은 은색 금속, 관 안쪽은 파랑->주황 2차측 액체!)
+        //    중요: 관과 관 사이 빨간/하늘 바탕 틈새가 바로 1차측이 내려가는 통로임이 한눈에 보임!
+        const tubeFracs = [-0.82, -0.59, -0.36, 0.36, 0.59, 0.82];
+        const tubeHalfW = 7.0;  // 전열관 외경 반폭
+        const tubeInW   = 4.6;  // 전열관 내경 반폭 (안쪽 구멍!)
+        const tubeGrad = ctx.createLinearGradient(0, yTsTopH, 0, yTsBotL);
+        tubeGrad.addColorStop(0.0, '#fb923c'); // 위쪽 출구 445 °C (주황)
+        tubeGrad.addColorStop(0.55, '#38bdf8');
+        tubeGrad.addColorStop(1.0, '#3b82f6'); // 아래쪽 입구 301 °C (파랑)
+
+        tubeFracs.forEach(fr => {
+          const tx = cx + fr * rCase;
+          // 304SS 파이프 금속 벽 (위아래 관판을 완전히 관통!)
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(tx - tubeHalfW, yTsTopH, tubeHalfW * 2, yTsBotL - yTsTopH);
+          // 파이프 구멍 안쪽 = 2차측 나트륨 통로!
+          ctx.save();
+          ctx.globalAlpha = secAlpha;
+          ctx.fillStyle = tubeGrad;
+          ctx.fillRect(tx - tubeInW, yTsTopH - 1, tubeInW * 2, yTsBotL - yTsTopH + 2);
+          ctx.restore();
+        });
+
+        // 5) 상부 관판 & 하부 관판 (전열관 구멍과 중앙관 구멍만 뚫려 있고 나머지는 꽉 막힌 두꺼운 철판!)
+        function drawTubesheet2D(yHigh, yLow) {
+          ctx.fillStyle = '#334155';
+          // 전체 가로 철판 그린 뒤 구멍 위치만 유체색으로 다시 뚫어 줌
+          ctx.fillRect(cx - rCase - wallT, yHigh, (rCase + wallT) * 2, yLow - yHigh);
+          tubeFracs.forEach(fr => {
+            const tx = cx + fr * rCase;
+            ctx.fillStyle = yHigh < sy(4.0) ? '#fb923c' : '#3b82f6';
+            ctx.globalAlpha = secAlpha;
+            ctx.fillRect(tx - tubeInW, yHigh - 0.5, tubeInW * 2, yLow - yHigh + 1);
+            ctx.globalAlpha = 1.0;
+          });
+        }
+        drawTubesheet2D(yTsTopH, yTsTopL);
+        drawTubesheet2D(yTsBotH, yTsBotL);
+
+        // 6) 한가운데 굵은 2차측 하강 중앙관 (외경 0.324 m: 꼭대기 -> 상/하부 관판 정중앙 관통 -> 바닥 반구 직행!)
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(cx - rCent, yPipeTop, rCent * 2, (yBowlBot - 18) - yPipeTop);
+        ctx.save();
+        ctx.globalAlpha = secAlpha;
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(cx - rCent + cWall, yPipeTop, (rCent - cWall) * 2, (yBowlBot - 16) - yPipeTop);
+        ctx.restore();
+
+        // 7) 바깥 케이싱 강판 외벽 (왼쪽 4.939 m Z-pipe 입구와 좌우 2.372 m 하단 출구창은 확실히 뚫려 있음!)
+        ctx.fillStyle = '#1e293b';
+        // 왼쪽 벽: 상부관판 ~ Z-pipe 위 / Z-pipe 아래 ~ 하단 출구창 위
+        ctx.fillRect(cx - rCase - wallT, yTsTopH, wallT, yInTop - yTsTopH);
+        ctx.fillRect(cx - rCase - wallT, yInBot, wallT, yOutTop - yInBot);
+        // 오른쪽 벽: 상부관판 ~ 하단 출구창 위
+        ctx.fillRect(cx + rCase, yTsTopH, wallT, yOutTop - yTsTopH);
+        // Z-pipe 상하 배관 벽
+        ctx.fillRect(cx - rCase - 76, yInTop - 5, 76 + wallT, 5);
+        ctx.fillRect(cx - rCase - 76, yInBot, 76 + wallT, 5);
+
+        // 반구 외벽 테두리
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.ellipse(cx, yTsBotL, rCase + wallT * 0.5, yBowlBot - yTsBotL, 0, 0, Math.PI, false);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(cx, yTsTopH, rCase + wallT * 0.5, yTsTopH - yDomeTop, 0, Math.PI, 0, false);
+        ctx.stroke();
+        // 상부 출구관 외벽 (구멍 부분은 덮어씌워 열려 있게 표현)
+        const outPipeX = cx + rCase * 0.44;
+        ctx.fillStyle = '#fb923c';
+        ctx.fillRect(outPipeX - 9, yPipeTop, 18, 34);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(outPipeX - 13, yPipeTop, 4, 26);
+        ctx.fillRect(outPipeX + 9, yPipeTop, 4, 26);
+
+        // 8) 일정하고 깔끔한 유선형 화살촉 애니메이션 (이상한 버블 없음!)
+        // (8-A) 1차측 화살촉: Z-pipe 유입 -> 관과 관 사이 바깥 틈새 6개 통로마다 아래로 하강 -> 좌우 하단 옆창 배출!
+        if (focusMode !== 'sec') {
+          // Z-pipe 수평 진입 화살촉
+          for (let k = 0; k < 3; k++) {
+            const u = (phase + k / 3) % 1.0;
+            drawChevron2D(ctx, cx - rCase - 72 + u * 72, yInMid, 1, 0, 5.5, '#991b1b', 0.9);
           }
-        } else if (mode === 'trace2') {
-          if (u < 0.28) {
-            banner.innerHTML = '<b>[2차측 추적 1/4단계 - 중앙관 직강하]:</b> 차가운 2차 나트륨(<b>301 °C</b>)이 한가운데 굵은 <b>중앙관(0.324 m)</b>을 타고 데워지지 않은 채 맨 바닥까지 곧장 내려갑니다.';
-          } else if (u < 0.44) {
-            banner.innerHTML = '<b>[2차측 추적 2/4단계 - 바닥 반구 그릇 180도 유턴]:</b> 맨 아래 <b>하부 반구 플레넘</b> 바닥을 찍고 바깥쪽으로 퍼지며 <b>3,026개 얇은 전열관의 아래쪽 구멍 안</b>으로 들어갑니다! (1차측과 절대 안 섞임)';
-          } else if (u < 0.84) {
-            banner.innerHTML = '<b>[2차측 추적 3/4단계 - 3,026개 튜브 안쪽 상승 및 가열]:</b> 얇은 전열관 <b>구멍 안쪽</b>을 타고 위로 올라오면서, 겉면을 스치고 내려가는 1차측의 열을 흡수해 <b>301 °C -> 445 °C</b>로 뜨거워집니다!';
-          } else {
-            banner.innerHTML = '<b>[2차측 추적 4/4단계 - 상부 반구 합류 및 배출]:</b> 상부 관판 위 <b>상부 반구 플레넘</b>에 모인 뒤 꼭대기 우측 출구관으로 빠져나가 증기발생기로 향합니다!';
-          }
-        }
-      }
-
-      const identMat = mat4Identity();
-
-      function render(now) {
-        const dt = Math.min(0.05, (now - lastTime) * 0.001);
-        lastTime = now;
-        if (playing) {
-          simPhase = (simPhase + dt * 0.16 * speedMul) % 1.0; // 기본 속도에서 약 18초에 1주기 완주!
-        }
-
-        // 부드러운 카메라 보간
-        camYaw += (targetYaw - camYaw) * 0.14;
-        camPitch += (targetPitch - camPitch) * 0.14;
-        camDist += (targetDist - camDist) * 0.14;
-        for (let k = 0; k < 3; k++) targetCenter[k] += (targetPan[k] - targetCenter[k]) * 0.14;
-
-        const rect = canvas.getBoundingClientRect();
-        const dpr = window.devicePixelRatio || 1;
-        const cw = Math.max(10, Math.floor(rect.width * dpr));
-        const ch = Math.max(10, Math.floor(rect.height * dpr));
-        if (canvas.width !== cw || canvas.height !== ch) {
-          canvas.width = cw; canvas.height = ch;
-        }
-        gl.viewport(0, 0, cw, ch);
-        gl.clearColor(0.06, 0.09, 0.16, 1.0);
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        gl.enable(gl.DEPTH_TEST);
-        gl.disable(gl.BLEND);
-
-        const eye = [
-          targetCenter[0] + camDist * Math.cos(camPitch) * Math.sin(camYaw),
-          targetCenter[1] + camDist * Math.sin(camPitch),
-          targetCenter[2] + camDist * Math.cos(camPitch) * Math.cos(camYaw)
-        ];
-        const projMat = mat4Perspective(0.68, cw / ch, 0.1, 25.0);
-        const viewMat = mat4LookAt(eye, targetCenter, [0, 1, 0]);
-
-        gl.uniformMatrix4fv(loc.uProj, false, projMat);
-        gl.uniformMatrix4fv(loc.uView, false, viewMat);
-        gl.uniform3fv(loc.uEye, eye);
-
-        // 1) 본체 어셈블리 그리기
-        drawMesh(ihxMesh, identMat, false, 1.0);
-
-        // 2) 유동 가이드 파이프(Streamlines) 그리기
-        if (mode === 'both' || mode === 'trace1') {
-          drawMesh(priRibbonA, identMat, false, 1.0);
-          if (mode === 'both') drawMesh(priRibbonB, identMat, false, 1.0);
-        }
-        if (mode === 'both' || mode === 'trace2') {
-          drawMesh(secRibbonA, identMat, false, 1.0);
-          if (mode === 'both') drawMesh(secRibbonB, identMat, false, 1.0);
-        }
-
-        // 3) 천천히 이동하는 구슬(물방울) 그리기
-        if (mode === 'both') {
-          for (let k = 0; k < 4; k++) {
-            const u = (simPhase + k * 0.25) % 1.0;
-            const pA = evalPath(priPathA, u), pB = evalPath(priPathB, (u + 0.12) % 1.0);
-            const sp = u < 0.45 ? sphereHot : (u < 0.72 ? sphereWarm : sphereCool);
-            drawMesh(sp, mat4TranslateScale(pA[0], pA[1], pA[2], 0.032), false, 1.0);
-            drawMesh(sp, mat4TranslateScale(pB[0], pB[1], pB[2], 0.028), false, 1.0);
-
-            const u2 = (simPhase + k * 0.25 + 0.08) % 1.0;
-            const sA = evalPath(secPathA, u2), sB = evalPath(secPathB, (u2 + 0.14) % 1.0);
-            const sp2 = u2 < 0.48 ? sphereBlue : (u2 < 0.74 ? sphereCool : sphereWarm);
-            drawMesh(sp2, mat4TranslateScale(sA[0], sA[1], sA[2], 0.032), false, 1.0);
-            drawMesh(sp2, mat4TranslateScale(sB[0], sB[1], sB[2], 0.028), false, 1.0);
-          }
-        } else if (mode === 'trace1') {
-          // 1차측 큰 구슬 1개 + 잔상 꼬리 4개!
-          for (let tail = 4; tail >= 0; tail--) {
-            const u = Math.max(0, simPhase - tail * 0.022);
-            const pos = evalPath(priPathA, u);
-            const r = tail === 0 ? 0.048 : 0.034 - tail * 0.005;
-            const sp = u < 0.45 ? sphereHot : (u < 0.75 ? sphereWarm : sphereCool);
-            drawMesh(sp, mat4TranslateScale(pos[0], pos[1], pos[2], r), tail === 0, 1.0);
-          }
-        } else if (mode === 'trace2') {
-          // 2차측 큰 구슬 1개 + 잔상 꼬리 4개!
-          for (let tail = 4; tail >= 0; tail--) {
-            const u = Math.max(0, simPhase - tail * 0.022);
-            const pos = evalPath(secPathA, u);
-            const r = tail === 0 ? 0.048 : 0.034 - tail * 0.005;
-            const sp = u < 0.46 ? sphereBlue : (u < 0.72 ? sphereCool : sphereWarm);
-            drawMesh(sp, mat4TranslateScale(pos[0], pos[1], pos[2], r), tail === 0, 1.0);
+          // 전열관 바깥 틈새 열(Gap lanes)마다 아래로 내려가는 화살촉!
+          const gapFracs = [-0.93, -0.705, -0.475, -0.23, 0.23, 0.475, 0.705, 0.93];
+          gapFracs.forEach((gf, gIdx) => {
+            const gx = cx + gf * rCase;
+            for (let k = 0; k < 4; k++) {
+              const u = (phase + k * 0.25 + (gIdx % 2) * 0.12) % 1.0;
+              const gy = yInMid + 8 + u * (yOutMid - yInMid - 12);
+              const col = u < 0.5 ? '#b91c1c' : '#0369a1';
+              drawChevron2D(ctx, gx, gy, 0, 1, 4.3, col, 0.88);
+            }
+          });
+          // 하단 출구창 좌우 배출 화살촉
+          for (let k = 0; k < 2; k++) {
+            const u = (phase + k * 0.5) % 1.0;
+            drawChevron2D(ctx, cx - rCase - 4 - u * 36, yOutMid - 2 + u * 6, -1, 0.15, 5.2, '#0284c7', 0.92);
+            drawChevron2D(ctx, cx + rCase + 4 + u * 36, yOutMid - 2 + u * 6, +1, 0.15, 5.2, '#0284c7', 0.92);
           }
         }
 
-        // 4) active 모드 반투명 영역 표시
-        if (mode === 'active') {
-          gl.enable(gl.BLEND);
-          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-          gl.depthMask(false);
-          drawMesh(stagMesh, identMat, true, 0.46);
-          drawMesh(actMesh, identMat, true, 0.30);
-          gl.depthMask(true);
-          gl.disable(gl.BLEND);
+        // (8-B) 2차측 화살촉: 중앙관 직강하 -> 바닥 반구 유턴 -> 6개 전열관 구멍 안쪽으로 위로 상승 -> 상부 출구 배출!
+        if (focusMode !== 'pri') {
+          // 중앙관 직강하 (진흰색/하늘색 화살촉)
+          for (let k = 0; k < 5; k++) {
+            const u = (phase + k * 0.2) % 1.0;
+            const cyDown = yPipeTop + 10 + u * ((yBowlBot - 16) - yPipeTop - 14);
+            drawChevron2D(ctx, cx, cyDown, 0, 1, 5.5, '#ffffff', 0.92);
+          }
+          // 바닥 반구 좌우 유턴 화살촉
+          [-1, 1].forEach(dir => {
+            for (let k = 0; k < 2; k++) {
+              const u = (phase + k * 0.5) % 1.0;
+              const ux = cx + dir * (14 + u * (rCase * 0.68));
+              const uy = yBowlBot - 8 - Math.pow(u, 1.4) * (yBowlBot - yTsBotL - 14);
+              drawChevron2D(ctx, ux, uy, dir * 0.8, -0.6, 4.6, '#ffffff', 0.9);
+            }
+          });
+          // 6개 전열관 구멍 안쪽을 타고 위로 올라가는 화살촉!
+          tubeFracs.forEach((fr, tIdx) => {
+            const tx = cx + fr * rCase;
+            for (let k = 0; k < 4; k++) {
+              const u = (phase + k * 0.25 + (tIdx % 2) * 0.1) % 1.0;
+              const ty = yTsBotL - 8 - u * (yTsBotL - yTsTopH - 14);
+              drawChevron2D(ctx, tx, ty, 0, -1, 3.6, '#ffffff', 0.95);
+            }
+          });
+          // 상부 출구관 상승 화살촉
+          for (let k = 0; k < 2; k++) {
+            const u = (phase + k * 0.5) % 1.0;
+            drawChevron2D(ctx, outPipeX, yDomeTop + 10 - u * 28, 0, -1, 4.8, '#7c2d12', 0.9);
+          }
         }
 
-        updateStepBanner(simPhase);
+        // 9) 좌우 깔끔한 치수 보조선 및 라벨 (겹침 0%)
+        ctx.font = '700 11px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillText('1차 옆문 입구 (Z-pipe)', cx - rCase - 6, yInTop - 9);
+        ctx.font = '10px sans-serif';
+        ctx.fillText('z = 4.939 m (450 °C)', cx - rCase - 6, yInBot + 15);
 
-        // 5) 3D 라벨 좌표 -> 2D 화면 투영
-        if (showLabels) {
-          PIN_DEFS.forEach((d, idx) => {
-            const vEye = mulMat4Vec4(viewMat, [d.pos[0], d.pos[1], d.pos[2], 1.0]);
-            const vClip = mulMat4Vec4(projMat, vEye);
-            const el = pinEls[idx];
-            if (vClip[3] <= 0.1) { el.style.display = 'none'; return; }
-            const ndcX = vClip[0] / vClip[3], ndcY = vClip[1] / vClip[3];
-            const sx = (ndcX * 0.5 + 0.5) * rect.width;
-            const sy = (-ndcY * 0.5 + 0.5) * rect.height;
-            if (sx < -60 || sx > rect.width + 60 || sy < -30 || sy > rect.height - 55) {
-              el.style.display = 'none';
-            } else {
-              el.style.display = 'block';
-              el.style.left = sx.toFixed(1) + 'px';
-              el.style.top = sy.toFixed(1) + 'px';
+        ctx.font = '700 10.5px sans-serif';
+        ctx.fillStyle = '#0369a1';
+        ctx.fillText('1차 하단 출구창', cx - rCase - 6, yOutTop - 6);
+        ctx.font = '10px sans-serif';
+        ctx.fillText('z = 2.372 m (351 °C)', cx - rCase - 6, yOutMid + 15);
+
+        // 좌측 바깥 full 길이 치수선
+        const xDimL = 46;
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(xDimL, yTsTopH); ctx.lineTo(xDimL + 10, yTsTopH);
+        ctx.moveTo(xDimL, yTsBotL); ctx.lineTo(xDimL + 10, yTsBotL);
+        ctx.moveTo(xDimL + 5, yTsTopH); ctx.lineTo(xDimL + 5, yTsBotL);
+        ctx.stroke();
+        ctx.fillStyle = '#334155';
+        ctx.font = '700 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('전체 3.137 m', xDimL + 18, yTsTopH - 7);
+
+        // 우측 active 길이 치수선 (2.372 ~ 4.939 m = 2.567 m)
+        const xDimR = cx + rCase + 16;
+        ctx.strokeStyle = '#059669';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(xDimR, yInMid); ctx.lineTo(xDimR + 10, yInMid);
+        ctx.moveTo(xDimR, yOutMid); ctx.lineTo(xDimR + 10, yOutMid);
+        ctx.moveTo(xDimR + 5, yInMid); ctx.lineTo(xDimR + 5, yOutMid);
+        ctx.stroke();
+
+        ctx.textAlign = 'left';
+        ctx.font = '700 10.5px sans-serif';
+        ctx.fillStyle = '#b45309';
+        ctx.fillText('상부 정체 (0.43 m)', xDimR + 13, 0.5 * (yTsTopH + yInMid) + 3);
+        ctx.fillStyle = '#047857';
+        ctx.fillText('실제 열교환 (active)', xDimR + 13, 0.5 * (yInMid + yOutMid) - 8);
+        ctx.fillText('= 2.567 m (80층)', xDimR + 13, 0.5 * (yInMid + yOutMid) + 7);
+        ctx.font = '10px sans-serif';
+        ctx.fillStyle = '#475569';
+        ctx.fillText('점선 = 확대경 [A]', xDimR + 13, 0.5 * (yInMid + yOutMid) + 22);
+
+        ctx.font = '700 10.5px sans-serif';
+        ctx.fillStyle = '#1d4ed8';
+        ctx.textAlign = 'right';
+        ctx.fillText('2차 중앙관 입구 (301 °C)', cx - rCent - 6, yPipeTop + 10);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#c2410c';
+        ctx.fillText('2차 출구 (445 °C)', outPipeX + 16, yPipeTop + 12);
+        ctx.fillStyle = '#1e40af';
+        ctx.fillText('바닥 반구 (180도 유턴)', xDimR - 6, yBowlBot - 8);
+
+        // 확대 대상 표시 점선 사각형 -> 우측 확대경 [A]로 연결!
+        const zoomBoxX = cx + rCase * 0.25, zoomBoxY = 0.5 * (yInMid + yOutMid) - 34;
+        ctx.save();
+        ctx.strokeStyle = '#0f172a';
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(zoomBoxX, zoomBoxY, rCase * 0.68, 68);
+        ctx.restore();
+
+        // ==================== 우측 상단: [확대경 A] 전열관 안쪽 vs 바깥쪽 측면 클로즈업 ====================
+        const rx0 = splitX + 16, rw = w - splitX - 30;
+        const ay0 = 42, ah = Math.floor((h - 96) * 0.50);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('[확대경 A] 전열관 옆모습 확대: 누가 관 안이고 누가 관 밖인가?', rx0 + rw * 0.5, 24);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(rx0, ay0, rw, ah, 8);
+        ctx.clip();
+
+        // 바탕 전체 = 1차측 나트륨 (빨강 -> 하늘 액체 바다!)
+        const zShellGrad = ctx.createLinearGradient(0, ay0, 0, ay0 + ah);
+        zShellGrad.addColorStop(0, '#fca5a5');
+        zShellGrad.addColorStop(1, '#7dd3fc');
+        ctx.fillStyle = zShellGrad;
+        ctx.fillRect(rx0, ay0, rw, ah);
+
+        // 확대된 전열관 2개 (벽 두께 9px로 선명하게!)
+        const zTubeCenters = [rx0 + rw * 0.29, rx0 + rw * 0.73];
+        const zTubeOutR = 33, zTubeInR = 24;
+        const zTubeInGrad = ctx.createLinearGradient(0, ay0, 0, ay0 + ah);
+        zTubeInGrad.addColorStop(0, '#fb923c');
+        zTubeInGrad.addColorStop(1, '#2563eb');
+
+        zTubeCenters.forEach(tcx => {
+          // 304SS 금속 벽
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(tcx - zTubeOutR, ay0, zTubeOutR * 2, ah);
+          // 관 안쪽 2차측 액체
+          ctx.fillStyle = zTubeInGrad;
+          ctx.fillRect(tcx - zTubeInR, ay0, zTubeInR * 2, ah);
+
+          // 관 안쪽 위로 올라가는 2차측 화살촉
+          if (focusMode !== 'pri') {
+            for (let k = 0; k < 4; k++) {
+              const u = (phase + k * 0.25) % 1.0;
+              drawChevron2D(ctx, tcx, ay0 + ah - 12 - u * (ah - 24), 0, -1, 6.5, '#ffffff', 0.95);
+            }
+          }
+        });
+
+        // 관 바깥쪽 빈 공간(좌, 중, 우 3군데 틈새)으로 내려가는 1차측 화살촉!
+        const zGapXs = [rx0 + rw * 0.08, rx0 + rw * 0.51, rx0 + rw * 0.92];
+        if (focusMode !== 'sec') {
+          zGapXs.forEach(gx => {
+            for (let k = 0; k < 4; k++) {
+              const u = (phase + k * 0.25) % 1.0;
+              drawChevron2D(ctx, gx, ay0 + 12 + u * (ah - 24), 0, 1, 6.5, '#991b1b', 0.92);
             }
           });
         }
 
-        requestAnimationFrame(render);
+        // 확대창 내부 명확한 캡션 배지
+        ctx.fillStyle = 'rgba(15,23,42,0.86)';
+        ctx.fillRect(zTubeCenters[0] - 24, ay0 + 8, 48, 32);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('관 안쪽', zTubeCenters[0], ay0 + 21);
+        ctx.fillStyle = '#93c5fd';
+        ctx.fillText('2차측 ▲', zTubeCenters[0], ay0 + 34);
+
+        ctx.fillStyle = 'rgba(51,65,85,0.92)';
+        ctx.fillRect(zTubeCenters[1] - 32, ay0 + 8, 64, 20);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText('회색 테두리=벽', zTubeCenters[1], ay0 + 22);
+
+        ctx.fillStyle = 'rgba(127,29,29,0.88)';
+        ctx.fillRect(rx0 + rw * 0.51 - 30, ay0 + ah - 40, 60, 32);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('관 바깥 틈새', rx0 + rw * 0.51, ay0 + ah - 27);
+        ctx.fillStyle = '#fecaca';
+        ctx.fillText('1차측 ▼', rx0 + rw * 0.51, ay0 + ah - 14);
+
+        ctx.restore();
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(rx0, ay0, rw, ah, 8);
+        ctx.stroke();
+
+        // ==================== 우측 하단: [확대경 B] 위에서 가로로 자른 수평 단면 ====================
+        const by0 = ay0 + ah + 38, bh = h - by0 - 16;
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('[확대경 B] 위에서 가로로 자른 단면 (3,026개 도넛 배열)', rx0 + rw * 0.5, by0 - 10);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(rx0, by0, rw, bh, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        const tcx = rx0 + rw * 0.28, tcy = by0 + bh * 0.52;
+        const rTopOut = Math.min(rw * 0.24, bh * 0.40);
+        const rTopCent = rTopOut * (0.324 / 1.295);
+
+        // 큰 원 바탕 = 빨간 1차측 액체 국물!
+        ctx.beginPath();
+        ctx.arc(tcx, tcy, rTopOut, 0, Math.PI * 2);
+        ctx.fillStyle = '#fca5a5';
+        ctx.fill();
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = '#1e293b';
+        ctx.stroke();
+
+        // 도넛 영역 안 작은 동그라미들 (= 3,026개 전열관 안쪽 파란 2차측!)
+        const pStep = rTopOut * 0.19;
+        const rH = pStep * Math.sin(Math.PI / 3);
+        for (let r = -6; r <= 6; r++) {
+          const yy = r * rH, xo = (r % 2 !== 0) ? pStep * 0.5 : 0;
+          for (let c = -6; c <= 6; c++) {
+            const xx = c * pStep + xo, d = Math.hypot(xx, yy);
+            if (d > rTopCent + 7 && d < rTopOut - 6) {
+              ctx.beginPath();
+              ctx.arc(tcx + xx, tcy + yy, pStep * 0.34, 0, Math.PI * 2);
+              ctx.fillStyle = '#2563eb';
+              ctx.fill();
+              ctx.lineWidth = 1.1;
+              ctx.strokeStyle = '#334155';
+              ctx.stroke();
+            }
+          }
+        }
+
+        // 정중앙 굵은 중앙관 (파랑 2차측 직강하)
+        ctx.beginPath();
+        ctx.arc(tcx, tcy, rTopCent, 0, Math.PI * 2);
+        ctx.fillStyle = '#1d4ed8';
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 9px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('중앙관', tcx, tcy + 3);
+
+        // 우측 텍스트 요약 (여백 넉넉히 확보)
+        const txInfo = rx0 + rw * 0.55;
+        ctx.textAlign = 'left';
+        ctx.font = '700 11px sans-serif';
+        ctx.fillStyle = '#1d4ed8';
+        ctx.fillText('● 가운데 큰 원 (1개)', txInfo, by0 + bh * 0.24);
+        ctx.font = '10.5px sans-serif';
+        ctx.fillStyle = '#334155';
+        ctx.fillText('  2차측 바닥 직행 통로', txInfo, by0 + bh * 0.36);
+
+        ctx.font = '700 11px sans-serif';
+        ctx.fillStyle = '#2563eb';
+        ctx.fillText('● 작은 파란 원 3,026개', txInfo, by0 + bh * 0.54);
+        ctx.font = '10.5px sans-serif';
+        ctx.fillStyle = '#334155';
+        ctx.fillText('  전부 2차측! (위로 상승)', txInfo, by0 + bh * 0.66);
+
+        ctx.font = '700 11px sans-serif';
+        ctx.fillStyle = '#dc2626';
+        ctx.fillText('■ 빨간 빈 바탕 전체', txInfo, by0 + bh * 0.83);
+        ctx.font = '10.5px sans-serif';
+        ctx.fillStyle = '#334155';
+        ctx.fillText('  1차측! (아래로 하강)', txInfo, by0 + bh * 0.94);
       }
 
-      requestAnimationFrame(render);
+      // ==================== TAB 2: 3D 입체 절개 모델 (WebGL, 전체 한눈에 보기 + 유체 채움 단면!) ====================
+      const gl = glCanvas.getContext('webgl', { antialias: true, alpha: false });
+      let render3D = function () {};
+
+      if (gl) {
+        const vs = `
+          attribute vec3 aPos;
+          attribute vec3 aNorm;
+          attribute vec3 aCol;
+          uniform mat4 uProj;
+          uniform mat4 uView;
+          uniform mat4 uModel;
+          varying vec3 vNorm;
+          varying vec3 vPos;
+          varying vec3 vCol;
+          void main() {
+            vec4 wp = uModel * vec4(aPos, 1.0);
+            vPos = wp.xyz;
+            vNorm = mat3(uModel) * aNorm;
+            vCol = aCol;
+            gl_Position = uProj * uView * wp;
+          }
+        `;
+        const fs = `
+          precision mediump float;
+          varying vec3 vNorm;
+          varying vec3 vPos;
+          varying vec3 vCol;
+          uniform vec3 uEye;
+          uniform float uUnlit;
+          uniform float uAlpha;
+          void main() {
+            if (uUnlit > 0.5) {
+              gl_FragColor = vec4(vCol, uAlpha);
+              return;
+            }
+            vec3 N = normalize(vNorm);
+            if (!gl_FrontFacing) N = -N;
+            vec3 V = normalize(uEye - vPos);
+            vec3 L1 = normalize(vec3(0.50, 0.72, 0.88));
+            vec3 L2 = normalize(vec3(-0.65, -0.20, 0.50));
+            float d1 = max(dot(N, L1), 0.0);
+            float d2 = max(dot(N, L2), 0.0) * 0.30;
+            vec3 H = normalize(L1 + V);
+            float sp = pow(max(dot(N, H), 0.0), 34.0) * 0.22;
+            vec3 c = vCol * (0.38 + 0.58 * d1 + d2) + vec3(sp);
+            gl_FragColor = vec4(c, uAlpha);
+          }
+        `;
+        function comp(t, s) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); return sh; }
+        const prog = gl.createProgram();
+        gl.attachShader(prog, comp(gl.VERTEX_SHADER, vs));
+        gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, fs));
+        gl.linkProgram(prog);
+
+        const loc = {
+          aPos: gl.getAttribLocation(prog, 'aPos'),
+          aNorm: gl.getAttribLocation(prog, 'aNorm'),
+          aCol: gl.getAttribLocation(prog, 'aCol'),
+          uProj: gl.getUniformLocation(prog, 'uProj'),
+          uView: gl.getUniformLocation(prog, 'uView'),
+          uModel: gl.getUniformLocation(prog, 'uModel'),
+          uEye: gl.getUniformLocation(prog, 'uEye'),
+          uUnlit: gl.getUniformLocation(prog, 'uUnlit'),
+          uAlpha: gl.getUniformLocation(prog, 'uAlpha')
+        };
+
+        function MB() { this.p = []; this.n = []; this.c = []; }
+        MB.prototype.tri = function (a, b, d, na, nb, nd, ca, cb, cd) {
+          cb = cb || ca; cd = cd || ca;
+          this.p.push(a[0],a[1],a[2], b[0],b[1],b[2], d[0],d[1],d[2]);
+          this.n.push(na[0],na[1],na[2], nb[0],nb[1],nb[2], nd[0],nd[1],nd[2]);
+          this.c.push(ca[0],ca[1],ca[2], cb[0],cb[1],cb[2], cd[0],cd[1],cd[2]);
+        };
+        MB.prototype.quad = function (a, b, d, e, n, cTop, cBot) {
+          const cb = cBot || cTop;
+          this.tri(a, b, d, n, n, n, cb, cb, cTop);
+          this.tri(a, d, e, n, n, n, cb, cTop, cTop);
+        };
+        MB.prototype.upload = function () {
+          const mk = arr => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return b; };
+          return { p: mk(this.p), n: mk(this.n), c: mk(this.c), count: this.p.length / 3 };
+        };
+
+        function zToY(z) { return (z - 3.92) * 0.72; }
+        const yBowl = zToY(1.559), yTsBL = zToY(2.232), yTsBH = zToY(2.315);
+        const yOutT = zToY(2.50),  yInB  = zToY(4.78),  yInM  = zToY(4.939), yInT = zToY(5.10);
+        const yTsTL = zToY(5.285), yTsTH = zToY(5.369), yDome = zToY(5.95),  yTop = zToY(6.32);
+
+        const rCI = 0.648, rCO = 0.695, rPI = 0.142, rPO = 0.168;
+        const cSteel = [0.58,0.65,0.74], cDark = [0.36,0.43,0.52], cBrass = [0.92,0.73,0.22];
+
+        const bodyMB = new MB();
+
+        function halfCyl(rIn, rOut, y0, y1, segs, cOut, cIn, skip) {
+          for (let i = 0; i < segs; i++) {
+            const a0 = Math.PI + Math.PI * (i / segs), a1 = Math.PI + Math.PI * ((i + 1) / segs);
+            if (skip && skip(0.5 * (a0 + a1))) continue;
+            const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+            bodyMB.tri([rOut*c0,y0,rOut*s0],[rOut*c1,y0,rOut*s1],[rOut*c1,y1,rOut*s1],[c0,0,s0],[c1,0,s1],[c1,0,s1],cOut);
+            bodyMB.tri([rOut*c0,y0,rOut*s0],[rOut*c1,y1,rOut*s1],[rOut*c0,y1,rOut*s0],[c0,0,s0],[c1,0,s1],[c0,0,s0],cOut);
+            bodyMB.tri([rIn*c0,y0,rIn*s0],[rIn*c1,y1,rIn*s1],[rIn*c1,y0,rIn*s1],[-c0,0,-s0],[-c1,0,-s1],[-c1,0,-s1],cIn);
+            bodyMB.tri([rIn*c0,y0,rIn*s0],[rIn*c0,y1,rIn*s0],[rIn*c1,y1,rIn*s1],[-c0,0,-s0],[-c0,0,-s0],[-c1,0,-s1],cIn);
+            bodyMB.quad([rIn*c0,y1,rIn*s0],[rOut*c0,y1,rOut*s0],[rOut*c1,y1,rOut*s1],[rIn*c1,y1,rIn*s1],[0,1,0],cOut);
+            bodyMB.quad([rOut*c0,y0,rOut*s0],[rIn*c0,y0,rIn*s0],[rIn*c1,y0,rIn*s1],[rOut*c1,y0,rOut*s1],[0,-1,0],cOut);
+          }
+          if (!skip || !skip(Math.PI)) bodyMB.quad([-rOut,y0,0],[-rIn,y0,0],[-rIn,y1,0],[-rOut,y1,0],[0,0,1],cBrass);
+          if (!skip || !skip(Math.PI*2)) bodyMB.quad([rIn,y0,0],[rOut,y0,0],[rOut,y1,0],[rIn,y1,0],[0,0,1],cBrass);
+        }
+
+        // 외벽 케이싱 (좌측 Z-pipe 구멍 & 하단 출구창 개방)
+        halfCyl(rCI, rCO, yInT, yTsTL, 32, cSteel, cDark, null);
+        halfCyl(rCI, rCO, yInB, yInT,  32, cSteel, cDark, a => a < Math.PI + 0.34);
+        halfCyl(rCI, rCO, yOutT, yInB, 32, cSteel, cDark, null);
+        halfCyl(rCI, rCO, yTsBH, yOutT, 32, cSteel, cDark, a => (a < Math.PI + 0.35 || a > Math.PI * 2 - 0.35) ? true : Math.sin(a * 5) > -0.35);
+
+        // 좌측 Z-pipe
+        const rZI = (yInT - yInB) * 0.5, rZO = rZI + 0.032;
+        for (let i = 0; i < 16; i++) {
+          const p0 = (i / 16) * Math.PI, p1 = ((i + 1) / 16) * Math.PI;
+          const cy0 = Math.cos(p0), sz0 = -Math.sin(p0), cy1 = Math.cos(p1), sz1 = -Math.sin(p1);
+          bodyMB.tri([-1.25,yInM+rZO*cy0,rZO*sz0],[-rCI,yInM+rZO*cy0,rZO*sz0],[-rCI,yInM+rZO*cy1,rZO*sz1],[0,cy0,sz0],[0,cy0,sz0],[0,cy1,sz1],[0.82,0.30,0.26]);
+          bodyMB.tri([-1.25,yInM+rZO*cy0,rZO*sz0],[-rCI,yInM+rZO*cy1,rZO*sz1],[-1.25,yInM+rZO*cy1,rZO*sz1],[0,cy0,sz0],[0,cy1,sz1],[0,cy1,sz1],[0.82,0.30,0.26]);
+        }
+        bodyMB.quad([-1.25,yInM+rZI,0],[-rCI,yInM+rZI,0],[-rCI,yInM+rZO,0],[-1.25,yInM+rZO,0],[0,0,1],cBrass);
+        bodyMB.quad([-1.25,yInM-rZO,0],[-rCI,yInM-rZO,0],[-rCI,yInM-rZI,0],[-1.25,yInM-rZI,0],[0,0,1],cBrass);
+
+        // 반구형 플레넘 상하
+        function halfDome(yBase, hY, dir, cIn, holeMin, holeMax) {
+          for (let p = 0; p < 10; p++) {
+            const ph0 = (p / 10) * Math.PI * 0.5, ph1 = ((p + 1) / 10) * Math.PI * 0.5;
+            const rO0 = rCO*Math.cos(ph0), yO0 = yBase+dir*hY*Math.sin(ph0);
+            const rO1 = rCO*Math.cos(ph1), yO1 = yBase+dir*hY*Math.sin(ph1);
+            const rI0 = rCI*Math.cos(ph0), yI0 = yBase+dir*(hY-0.04)*Math.sin(ph0);
+            const rI1 = rCI*Math.cos(ph1), yI1 = yBase+dir*(hY-0.04)*Math.sin(ph1);
+            for (let i = 0; i < 26; i++) {
+              const a0 = Math.PI + (i / 26) * Math.PI, a1 = Math.PI + ((i + 1) / 26) * Math.PI;
+              const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+              const xm = 0.5 * rO0 * (c0 + c1);
+              if (ph0 > 1.15 && Math.abs(xm) < rPO) continue;
+              if (holeMin !== null && ph0 > 0.55 && xm > holeMin && xm < holeMax) continue;
+              const n0 = [c0*Math.cos(ph0),dir*Math.sin(ph0),s0*Math.cos(ph0)], n1 = [c1*Math.cos(ph1),dir*Math.sin(ph1),s1*Math.cos(ph1)];
+              bodyMB.tri([rO0*c0,yO0,rO0*s0],[rO0*c1,yO0,rO0*s1],[rO1*c1,yO1,rO1*s1],n0,n0,n1,cSteel);
+              bodyMB.tri([rO0*c0,yO0,rO0*s0],[rO1*c1,yO1,rO1*s1],[rO1*c0,yO1,rO1*s0],n0,n1,n1,cSteel);
+              bodyMB.tri([rI0*c0,yI0,rI0*s0],[rI1*c1,yI1,rI1*s1],[rI0*c1,yI0,rI0*s1],[-n0[0],-n0[1],-n0[2]],[-n1[0],-n1[1],-n1[2]],[-n0[0],-n0[1],-n0[2]],cIn);
+              bodyMB.tri([rI0*c0,yI0,rI0*s0],[rI1*c0,yI1,rI0*s0],[rI1*c1,yI1,rI1*s1],[-n0[0],-n0[1],-n0[2]],[-n0[0],-n0[1],-n0[2]],[-n1[0],-n1[1],-n1[2]],cIn);
+            }
+            if (!(ph0 > 1.15 && rO0 < rPO + 0.02)) {
+              bodyMB.quad([-rO0,yO0,0],[-rI0,yI0,0],[-rI1,yI1,0],[-rO1,yO1,0],[0,0,1],cBrass);
+              if (!(holeMin !== null && rO0 > holeMin && rO1 < holeMax)) bodyMB.quad([rI0,yI0,0],[rO0,yO0,0],[rO1,yO1,0],[rI1,yI1,0],[0,0,1],cBrass);
+            }
+          }
+        }
+        halfDome(yTsBL, yTsBL - yBowl, -1, [0.16,0.42,0.82], null, null);
+        halfDome(yTsTH, yDome - yTsTH, +1, [0.82,0.46,0.14], 0.30, 0.48);
+
+        // 앞줄 절단 전열관 6개 (좌 3, 우 3) + 상하 관판 + 중앙관
+        const ftXs = [-0.55, -0.41, -0.27, 0.27, 0.41, 0.55], rTI = 0.018, rTO = 0.027;
+        ftXs.forEach(tx => {
+          for (let i = 0; i < 10; i++) {
+            const a0 = Math.PI + (i / 10) * Math.PI, a1 = Math.PI + ((i + 1) / 10) * Math.PI;
+            const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+            bodyMB.tri([tx+rTO*c0,yTsBL,rTO*s0],[tx+rTO*c1,yTsBL,rTO*s1],[tx+rTO*c1,yTsTH,rTO*s1],[c0,0,s0],[c1,0,s1],[c1,0,s1],[0.64,0.71,0.80]);
+            bodyMB.tri([tx+rTO*c0,yTsBL,rTO*s0],[tx+rTO*c1,yTsTH,rTO*s1],[tx+rTO*c0,yTsTH,rTO*s0],[c0,0,s0],[c1,0,s1],[c0,0,s0],[0.64,0.71,0.80]);
+          }
+          bodyMB.quad([tx-rTO,yTsBL,0.002],[tx-rTI,yTsBL,0.002],[tx-rTI,yTsTH,0.002],[tx-rTO,yTsTH,0.002],[0,0,1],cBrass);
+          bodyMB.quad([tx+rTI,yTsBL,0.002],[tx+rTO,yTsBL,0.002],[tx+rTO,yTsTH,0.002],[tx+rTI,yTsTH,0.002],[0,0,1],cBrass);
+        });
+
+        // 뒤쪽 입체 튜브 다발
+        [0.27, 0.41, 0.55].forEach((rr, idx) => {
+          const cnt = 10 + idx * 4;
+          for (let k = 0; k < cnt; k++) {
+            const a = Math.PI + ((k + 0.5) / cnt) * Math.PI;
+            if (Math.sin(a) > -0.18) continue;
+            const cxT = rr * Math.cos(a), czT = rr * Math.sin(a);
+            for (let s = 0; s < 8; s++) {
+              const b0 = (s / 8) * Math.PI * 2, b1 = ((s + 1) / 8) * Math.PI * 2;
+              bodyMB.tri([cxT+0.019*Math.cos(b0),yTsBH,czT+0.019*Math.sin(b0)],[cxT+0.019*Math.cos(b1),yTsBH,czT+0.019*Math.sin(b1)],[cxT+0.019*Math.cos(b1),yTsTL,czT+0.019*Math.sin(b1)],[Math.cos(b0),0,Math.sin(b0)],[Math.cos(b1),0,Math.sin(b1)],[Math.cos(b1),0,Math.sin(b1)],[0.60,0.68,0.78]);
+              bodyMB.tri([cxT+0.019*Math.cos(b0),yTsBH,czT+0.019*Math.sin(b0)],[cxT+0.019*Math.cos(b1),yTsTL,czT+0.019*Math.sin(b1)],[cxT+0.019*Math.cos(b0),yTsTL,czT+0.019*Math.sin(b0)],[Math.cos(b0),0,Math.sin(b0)],[Math.cos(b1),0,Math.sin(b1)],[Math.cos(b0),0,Math.sin(b0)],[0.60,0.68,0.78]);
+            }
+          }
+        });
+
+        // 관판 (구멍 6곳 제외 황동 단면)
+        function tsPlate(yL, yH) {
+          halfCyl(rPO, rCO, yL, yH, 32, [0.42,0.49,0.58], [0.42,0.49,0.58], a => a < Math.PI + 0.01 || a > Math.PI * 2 - 0.01);
+          const segs = [[-rCO,-0.55-rTI],[-0.55+rTI,-0.41-rTI],[-0.41+rTI,-0.27-rTI],[-0.27+rTI,-rPO],[rPO,0.27-rTI],[0.27+rTI,0.41-rTI],[0.41+rTI,0.55-rTI],[0.55+rTI,rCO]];
+          segs.forEach(([x0,x1]) => bodyMB.quad([x0,yL,0.003],[x1,yL,0.003],[x1,yH,0.003],[x0,yH,0.003],[0,0,1],cBrass));
+        }
+        tsPlate(yTsTL, yTsTH);
+        tsPlate(yTsBL, yTsBH);
+
+        // 중앙 하강관 + 상부 우측 출구관
+        halfCyl(rPI, rPO, yBowl + 0.14, yTop, 24, [0.22,0.50,0.90], [0.12,0.34,0.74], null);
+        bodyMB.quad([0.39-0.085,yDome-0.08,0],[0.39-0.062,yDome-0.08,0],[0.39-0.062,yTop,0],[0.39-0.085,yTop,0],[0,0,1],cBrass);
+        bodyMB.quad([0.39+0.062,yDome-0.08,0],[0.39+0.085,yDome-0.08,0],[0.39+0.085,yTop,0],[0.39+0.062,yTop,0],[0,0,1],cBrass);
+
+        const bodyMesh = bodyMB.upload();
+
+        // 핵심 개선: Z = 0 단면에 "1차측 쉘 액체 채움면"과 "2차측 관 내부 액체 채움면"을 넣어서 누가 안이고 밖인지 3D에서도 즉시 구분!
+        const priFluidMB = new MB();
+        // Z-pipe 안쪽 빨간 액체면 + 쉘 바깥 틈새들(관과 관 사이!) 빨강->하늘 그라데이션 액체면
+        priFluidMB.quad([-1.24, yInB, -0.002], [-rCI, yInB, -0.002], [-rCI, yInT, -0.002], [-1.24, yInT, -0.002], [0,0,1], [0.95,0.28,0.26], [0.95,0.28,0.26]);
+        const shellGaps = [[-rCI, -0.55-rTO], [-0.55+rTO, -0.41-rTO], [-0.41+rTO, -0.27-rTO], [-0.27+rTO, -rPO], [rPO, 0.27-rTO], [0.27+rTO, 0.41-rTO], [0.41+rTO, 0.55-rTO], [0.55+rTO, rCI]];
+        shellGaps.forEach(([x0, x1]) => {
+          priFluidMB.quad([x0, yTsBH, -0.002], [x1, yTsBH, -0.002], [x1, yInM, -0.002], [x0, yInM, -0.002], [0,0,1], [0.95,0.30,0.26], [0.24,0.75,0.96]);
+          // 상부 정체 구간 노란빛 표시
+          priFluidMB.quad([x0, yInM, -0.002], [x1, yInM, -0.002], [x1, yTsTL, -0.002], [x0, yTsTL, -0.002], [0,0,1], [0.85,0.62,0.12], [0.85,0.62,0.12]);
+        });
+        const priFluidMesh = priFluidMB.upload();
+
+        const secFluidMB = new MB();
+        // 중앙관 안쪽 파란 액체면 + 전열관 6개 구멍 안쪽 파랑->주황 액체면!
+        secFluidMB.quad([-rPI, yBowl+0.12, -0.001], [rPI, yBowl+0.12, -0.001], [rPI, yTop, -0.001], [-rPI, yTop, -0.001], [0,0,1], [0.16,0.46,0.94], [0.16,0.46,0.94]);
+        ftXs.forEach(tx => {
+          secFluidMB.quad([tx-rTI, yTsBL, 0.001], [tx+rTI, yTsBL, 0.001], [tx+rTI, yTsTH, 0.001], [tx-rTI, yTsTH, 0.001], [0,0,1], [0.98,0.56,0.16], [0.18,0.50,0.96]);
+        });
+        const secFluidMesh = secFluidMB.upload();
+
+        // 깔끔한 원뿔형 3D 화살촉 메쉬 (이상한 겹침 버블 완전 제거!)
+        function makeCone(dirY, col) {
+          const mb = new MB(), r = 0.022, h = 0.055;
+          const tip = [0, dirY * h * 0.6, 0], baseY = -dirY * h * 0.4;
+          for (let s = 0; s < 10; s++) {
+            const a0 = (s / 10) * Math.PI * 2, a1 = ((s + 1) / 10) * Math.PI * 2;
+            mb.tri([r*Math.cos(a0),baseY,r*Math.sin(a0)], [r*Math.cos(a1),baseY,r*Math.sin(a1)], tip, [0,0,1],[0,0,1],[0,0,1], col);
+          }
+          return mb.upload();
+        }
+        const coneDownRed  = makeCone(-1, [1.0, 0.92, 0.90]);
+        const coneDownBlue = makeCone(-1, [0.92, 0.97, 1.0]);
+        const coneUpWhite  = makeCone(+1, [1.0, 0.98, 0.88]);
+
+        // 카메라 초기값: 전체 IHX(꼭대기 배관 ~ 바닥 반구)가 상하 여백까지 넉넉히 다 들어오는 거리!
+        let cYaw = -0.34, cPitch = 0.14, cDist = 6.85, cPan = [0, 0.24, 0];
+        let tYaw = cYaw, tPitch = cPitch, tDist = cDist, tPan = [0, 0.24, 0];
+
+        const PRESETS = {
+          full3d:   { yaw: -0.34, pitch: 0.14, dist: 6.85, pan: [0, 0.24, 0] },
+          front3d:  { yaw: 0.00,  pitch: 0.02, dist: 6.65, pan: [0, 0.24, 0] },
+          zpipe3d:  { yaw: -0.24, pitch: 0.12, dist: 2.55, pan: [-0.35, 0.62, 0] },
+          bottom3d: { yaw: -0.22, pitch: 0.10, dist: 2.65, pan: [0.0, -1.18, 0] },
+          top3d:    { yaw: 0.00,  pitch: 1.30, dist: 4.10, pan: [0, 0.20, 0] }
+        };
+        document.querySelectorAll('.cam-chip').forEach(ch => {
+          ch.addEventListener('click', () => {
+            const p = PRESETS[ch.dataset.cam];
+            tYaw = p.yaw; tPitch = p.pitch; tDist = p.dist; tPan = p.pan.slice();
+            document.querySelectorAll('.cam-chip').forEach(b => b.classList.toggle('active', b === ch));
+          });
+        });
+
+        let drag = false, lx = 0, ly = 0;
+        glCanvas.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; ly = e.clientY; glCanvas.setPointerCapture(e.pointerId); });
+        glCanvas.addEventListener('pointermove', e => {
+          if (!drag) return;
+          tYaw += (e.clientX - lx) * 0.008;
+          tPitch = Math.max(-0.55, Math.min(1.42, tPitch + (e.clientY - ly) * 0.007));
+          lx = e.clientX; ly = e.clientY;
+        });
+        glCanvas.addEventListener('pointerup', () => { drag = false; });
+        glCanvas.addEventListener('wheel', e => { e.preventDefault(); tDist = Math.max(2.0, Math.min(7.5, tDist + e.deltaY * 0.003)); }, { passive: false });
+
+        // 겹치지 않는 깔끔한 3D 핀 라벨
+        const PINS = [
+          { col: '#ef4444', p: [-1.18, yInM, 0.04], txt: 'Z-pipe 옆문 입구 (4.939 m)' },
+          { col: '#f59e0b', p: [0.88, 0.5*(yInM+yTsTH), 0.04], txt: '상부 정체 구간 (0.43 m)' },
+          { col: '#10b981', p: [0.92, -0.15, 0.04], txt: '관 바깥=빨강(1차) / 관 안=파랑(2차)' },
+          { col: '#38bdf8', p: [-0.95, yTsBH + 0.06, 0.04], txt: '1차 하단 출구창 (2.372 m)' },
+          { col: '#3b82f6', p: [-0.34, yTop + 0.12, 0.04], txt: '2차 중앙관 입구 (301 °C 직강하)' },
+          { col: '#fb923c', p: [0.74, yTop + 0.04, 0.04], txt: '2차 출구 (445 °C)' },
+          { col: '#60a5fa', p: [0.00, yBowl - 0.12, 0.04], txt: '바닥 반구 (180도 유턴)' }
+        ];
+        const pinDom = PINS.map(d => {
+          const el = document.createElement('div');
+          el.style.cssText = `position:absolute;transform:translate(-50%,-50%);padding:3px 7px;border-radius:5px;font-size:11px;font-weight:700;white-space:nowrap;background:rgba(15,23,42,0.86);color:#f8fafc;border:1px solid rgba(148,163,184,0.4);border-left:3px solid ${d.col};`;
+          el.textContent = d.txt;
+          labels3d.appendChild(el);
+          return el;
+        });
+
+        function drawM(m, mat, unlit, alpha) {
+          gl.uniformMatrix4fv(loc.uModel, false, mat);
+          gl.uniform1f(loc.uUnlit, unlit ? 1.0 : 0.0);
+          gl.uniform1f(loc.uAlpha, alpha);
+          gl.bindBuffer(gl.ARRAY_BUFFER, m.p); gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, m.n); gl.enableVertexAttribArray(loc.aNorm); gl.vertexAttribPointer(loc.aNorm, 3, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, m.c); gl.enableVertexAttribArray(loc.aCol); gl.vertexAttribPointer(loc.aCol, 3, gl.FLOAT, false, 0, 0);
+          gl.drawArrays(gl.TRIANGLES, 0, m.count);
+        }
+
+        const idMat = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+        function trMat(x, y, z) { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]); }
+
+        render3D = function (w, h, dpr) {
+          cYaw += (tYaw - cYaw) * 0.14;
+          cPitch += (tPitch - cPitch) * 0.14;
+          cDist += (tDist - cDist) * 0.14;
+          for (let k = 0; k < 3; k++) cPan[k] += (tPan[k] - cPan[k]) * 0.14;
+
+          const cw = Math.max(10, Math.floor(w * dpr)), ch = Math.max(10, Math.floor(h * dpr));
+          if (glCanvas.width !== cw || glCanvas.height !== ch) { glCanvas.width = cw; glCanvas.height = ch; }
+          gl.viewport(0, 0, cw, ch);
+          gl.clearColor(0.06, 0.09, 0.16, 1.0);
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          gl.enable(gl.DEPTH_TEST);
+          gl.useProgram(prog);
+
+          const eye = [
+            cPan[0] + cDist * Math.cos(cPitch) * Math.sin(cYaw),
+            cPan[1] + cDist * Math.sin(cPitch),
+            cPan[2] + cDist * Math.cos(cPitch) * Math.cos(cYaw)
+          ];
+          const f = 1.0 / Math.tan(0.60 * 0.5), asp = cw / ch, nf = 1.0 / (0.1 - 30.0);
+          const proj = new Float32Array([f/asp,0,0,0, 0,f,0,0, 0,0,30.1*nf,-1, 0,0,6.0*nf,0]);
+
+          let zx = eye[0]-cPan[0], zy = eye[1]-cPan[1], zz = eye[2]-cPan[2];
+          let l = Math.hypot(zx,zy,zz)||1; zx/=l; zy/=l; zz/=l;
+          let xx = zz, xy = 0, xz = -zx; l = Math.hypot(xx,xy,xz)||1; xx/=l; xz/=l;
+          const yx = zy*xz, yy = zz*xx - zx*xz, yz = -zy*xx;
+          const view = new Float32Array([
+            xx,yx,zx,0, xy,yy,zy,0, xz,yz,zz,0,
+            -(xx*eye[0]+xz*eye[2]), -(yx*eye[0]+yy*eye[1]+yz*eye[2]), -(zx*eye[0]+zy*eye[1]+zz*eye[2]), 1
+          ]);
+
+          gl.uniformMatrix4fv(loc.uProj, false, proj);
+          gl.uniformMatrix4fv(loc.uView, false, view);
+          gl.uniform3fv(loc.uEye, eye);
+
+          drawM(bodyMesh, idMat, false, 1.0);
+
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          drawM(priFluidMesh, idMat, true, focusMode === 'sec' ? 0.18 : 0.78);
+          drawM(secFluidMesh, idMat, true, focusMode === 'pri' ? 0.18 : 0.88);
+          gl.disable(gl.BLEND);
+
+          // 3D 원뿔 화살촉 애니메이션: 관 바깥 틈새들(▼) vs 관 안쪽 구멍들(▲) 및 중앙관(▼)!
+          if (focusMode !== 'sec') {
+            [-0.48, -0.34, -0.20, 0.20, 0.34, 0.48].forEach((gx, idx) => {
+              for (let k = 0; k < 4; k++) {
+                const u = (phase + k * 0.25 + (idx % 2) * 0.12) % 1.0;
+                drawM(coneDownRed, trMat(gx, yInM - 0.06 - u * (yInM - yTsBH - 0.12), 0.015), true, 1.0);
+              }
+            });
+          }
+          if (focusMode !== 'pri') {
+            for (let k = 0; k < 4; k++) {
+              const u = (phase + k * 0.25) % 1.0;
+              drawM(coneDownBlue, trMat(0.0, yTop - 0.08 - u * (yTop - yBowl - 0.26), 0.015), true, 1.0);
+            }
+            ftXs.forEach((tx, idx) => {
+              for (let k = 0; k < 4; k++) {
+                const u = (phase + k * 0.25 + (idx % 2) * 0.1) % 1.0;
+                drawM(coneUpWhite, trMat(tx, yTsBL + 0.08 + u * (yTsTH - yTsBL - 0.16), 0.015), true, 1.0);
+              }
+            });
+          }
+
+          // 3D 라벨 위치 투영
+          const mul = (m, v) => [
+            m[0]*v[0]+m[4]*v[1]+m[8]*v[2]+m[12]*v[3],
+            m[1]*v[0]+m[5]*v[1]+m[9]*v[2]+m[13]*v[3],
+            m[2]*v[0]+m[6]*v[1]+m[10]*v[2]+m[14]*v[3],
+            m[3]*v[0]+m[7]*v[1]+m[11]*v[2]+m[15]*v[3]
+          ];
+          PINS.forEach((d, i) => {
+            const vc = mul(proj, mul(view, [d.p[0], d.p[1], d.p[2], 1.0]));
+            const el = pinDom[i];
+            if (vc[3] <= 0.1) { el.style.display = 'none'; return; }
+            const sx = ((vc[0] / vc[3]) * 0.5 + 0.5) * w;
+            const sy = (-(vc[1] / vc[3]) * 0.5 + 0.5) * h;
+            if (sx < 20 || sx > w - 20 || sy < 44 || sy > h - 16) el.style.display = 'none';
+            else { el.style.display = 'block'; el.style.left = sx.toFixed(1) + 'px'; el.style.top = sy.toFixed(1) + 'px'; }
+          });
+        };
+      }
+
+      // ==================== 메인 애니메이션 루프 ====================
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastT) * 0.001);
+        lastT = now;
+        if (playing) phase = (phase + dt * 0.35 * speed) % 1.0;
+
+        const stage = document.getElementById('stage');
+        const rect = stage.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+
+        if (activeTab === '2d') {
+          const cw = Math.max(10, Math.floor(rect.width * dpr));
+          const ch = Math.max(10, Math.floor(rect.height * dpr));
+          if (c2d.width !== cw || c2d.height !== ch) { c2d.width = cw; c2d.height = ch; }
+          ctx.save();
+          ctx.scale(dpr, dpr);
+          render2D(rect.width, rect.height);
+          ctx.restore();
+        } else {
+          render3D(rect.width, rect.height, dpr);
+        }
+
+        requestAnimationFrame(loop);
+      }
+      if (window.location.hash === '#3d') {
+        document.querySelector('[data-tab="3d"]').click();
+      }
+      requestAnimationFrame(loop);
     })();
   </script>
 </body>
