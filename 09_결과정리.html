@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EBR-II IHX 모델 결과 정리</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #111827; --sub: #4b5563; --mute: #6b7280;
+    --line: #e5e7eb; --hot: #dc2626; --cold: #2563eb; --ok: #15803d; --warn: #b45309;
+    --accent: #1e3a5f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    line-height: 1.6; font-size: 15px; }
+  header { background: var(--accent); color: #fff; padding: 40px 24px 32px; }
+  header .wrap { max-width: 1080px; margin: 0 auto; }
+  header .eyebrow { font-size: 13px; letter-spacing: .08em; opacity: .75; text-transform: uppercase; }
+  header h1 { margin: 6px 0 8px; font-size: 30px; line-height: 1.25; }
+  header p { margin: 0; opacity: .85; max-width: 760px; }
+  nav { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.95);
+    border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+  nav .wrap { max-width: 1080px; margin: 0 auto; display: flex; gap: 4px; overflow-x: auto; padding: 0 16px; }
+  nav a { padding: 12px 12px; color: var(--sub); text-decoration: none; font-size: 14px; white-space: nowrap;
+    border-bottom: 2px solid transparent; }
+  nav a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 64px; }
+  section { margin-bottom: 40px; scroll-margin-top: 56px; }
+  h2 { font-size: 22px; margin: 0 0 4px; }
+  h2 .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--accent);
+    background: #e8eef6; border-radius: 999px; padding: 2px 10px; margin-left: 8px; vertical-align: middle; }
+  .lead { color: var(--sub); margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .grid { display: grid; gap: 14px; }
+  .kpis { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .kpi .label { font-size: 13px; color: var(--mute); }
+  .kpi .value { font-size: 28px; font-weight: 700; margin: 2px 0; font-variant-numeric: tabular-nums; }
+  .kpi .value small { font-size: 15px; font-weight: 500; color: var(--sub); }
+  .kpi .note { font-size: 13px; color: var(--sub); }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 6px; padding: 1px 8px; }
+  .b-ok { background: #dcfce7; color: var(--ok); }
+  .b-warn { background: #fef3c7; color: var(--warn); }
+  .b-info { background: #e0e7ff; color: #3730a3; }
+  .steps { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .step { border-top: 3px solid var(--accent); }
+  .step .n { font-size: 12px; color: var(--mute); font-weight: 600; }
+  .step h3 { margin: 2px 0 6px; font-size: 16px; }
+  .step p { margin: 0 0 8px; font-size: 14px; color: var(--sub); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+  th { background: #f3f4f6; color: var(--sub); font-weight: 600; font-size: 13px; }
+  th:first-child, td:first-child { text-align: left; }
+  tr.hl td { background: #f0f7ff; font-weight: 600; }
+  .tbl { overflow-x: auto; }
+  figure { margin: 0; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+  figcaption { font-size: 13px; color: var(--mute); margin-top: 6px; }
+  .two { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 820px) { .two { grid-template-columns: 1fr; } }
+  ul.tight { margin: 8px 0 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+  .callout { border-left: 4px solid var(--warn); background: #fffbeb; padding: 12px 16px; border-radius: 0 8px 8px 0; font-size: 14px; }
+  .callout.ok { border-left-color: var(--ok); background: #f0fdf4; }
+  code { font-family: Consolas, "D2Coding", monospace; font-size: 13px; background: #f3f4f6; padding: 1px 5px; border-radius: 4px; }
+  .hot { color: var(--hot); font-weight: 600; } .cold { color: var(--cold); font-weight: 600; }
+  .files td { text-align: left; }
+  footer { text-align: center; color: var(--mute); font-size: 13px; padding: 24px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">SMR 안전해석 팀프로젝트 / IHX 파트</div>
+    <h1>EBR-II 중간열교환기(IHX) 1D 모델 결과 정리</h1>
+    <p>80층 대향류 과도 모델을 Python으로 만들고, SHRT-17 정상상태와 0~900초 과도 동작, SHRT-45R 초기 유량 불일치를 계산으로 점검한 결과를 한 페이지에 모았다. 기준 자료는 ANL-ARC-226 Rev.1 사양서다.</p>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#summary">핵심 결과</a>
+  <a href="#steps">진행 단계</a>
+  <a href="#model">모델</a>
+  <a href="#check">코드 검산</a>
+  <a href="#steady">SHRT-17 정상상태</a>
+  <a href="#transient">SHRT-17 과도</a>
+  <a href="#shrt45r">SHRT-45R 유량</a>
+  <a href="#next">남은 일</a>
+  <a href="#files">파일</a>
+</div></nav>
+
+<main>
+
+<section id="summary">
+  <h2>핵심 결과</h2>
+  <p class="lead">보정계수 없이 계산한 값이다.</p>
+  <div class="grid kpis">
+    <div class="card kpi">
+      <div class="label">SHRT-17 정상상태 열교환량</div>
+      <div class="value">57.18 <small>MW</small></div>
+      <div class="note">사양서 57.29 MW 대비 <b>-0.20%</b> <span class="badge b-ok">일치</span></div>
+    </div>
+    <div class="card kpi">
+      <div class="label">2차측 온도상승</div>
+      <div class="value">143.9 <small>K</small></div>
+      <div class="note">301.0 → 444.9 °C, 열수지 약 144 K <span class="badge b-ok">일치</span></div>
+    </div>
+    <div class="card kpi">
+      <div class="label">1차측 출구 온도</div>
+      <div class="value">350.9 <small>°C</small></div>
+      <div class="note">저온풀 351.6 °C 대비 -0.67 K <span class="badge b-ok">일치</span></div>
+    </div>
+    <div class="card kpi">
+      <div class="label">SHRT-45R 초기 2차 유량</div>
+      <div class="value">5474.5 <small>gpm</small></div>
+      <div class="note">302.82 kg/s 채택 권장 <span class="badge b-warn">팀 합의 필요</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="steps">
+  <h2>진행 단계</h2>
+  <p class="lead">README 기준 1~5단계. 전부 완료했고, 실측 비교는 다음 단계다.</p>
+  <div class="grid steps">
+    <div class="card step"><div class="n">1단계 / 03 문서</div><h3>모델 설계</h3><p>80층 대향류, 층마다 온도 3개, 에너지 보존식</p><span class="badge b-ok">완료</span></div>
+    <div class="card step"><div class="n">2단계 / 04 문서</div><h3>ihx.py 구현</h3><p>외부 패키지 없이 동작, 자동 검산 7종</p><span class="badge b-ok">완료</span></div>
+    <div class="card step"><div class="n">3단계 / 05 문서</div><h3>정상상태 점검</h3><p>SHRT-17 초기 열출력을 -0.2%로 재현</p><span class="badge b-ok">완료</span></div>
+    <div class="card step"><div class="n">4단계 / 06 문서</div><h3>과도 동작 시험</h3><p>0~900초, 유량 5%까지 줄여도 안정</p><span class="badge b-ok">완료</span></div>
+    <div class="card step"><div class="n">5단계 / 07 문서</div><h3>SHRT-45R 유량 판정</h3><p>5079.5 gpm 탈락, 5474.5 gpm 권장</p><span class="badge b-ok">완료</span></div>
+  </div>
+</section>
+
+<section id="model">
+  <h2>모델 <span class="tag">1단계</span></h2>
+  <p class="lead">1차측(<span class="hot">뜨거운 쪽</span>)은 튜브 바깥을 위에서 아래로, 2차측(<span class="cold">차가운 쪽</span>)은 튜브 안을 아래에서 위로 흐른다. 유효 전열길이 2.567 m를 80층으로 나눴다.</p>
+  <div class="grid two">
+    <figure class="card"><img src="도면/ihx_geometry_structure.svg" alt="IHX 구조도"><figcaption>IHX 내부 구조와 실제 열교환 구간. 3D로 보려면 <a href="도면/ihx_3d_geometry.html">ihx_3d_geometry.html</a></figcaption></figure>
+    <figure class="card"><img src="도면/ihx_nodalization.svg" alt="80층 노달라이제이션"><figcaption>80층 노달라이제이션 (층 높이 3.21 cm)</figcaption></figure>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <div class="tbl"><table>
+      <tr><th>항목</th><th>값</th><th>비고</th></tr>
+      <tr><td>튜브</td><td>3,026개, 외경 15.88 mm, 두께 1.24 mm</td><td>표 5.2.7.1, p.128</td></tr>
+      <tr><td>쉘측 상관식</td><td>Mikityuk (2009)</td><td>삼각 배열 봉다발 액체금속</td></tr>
+      <tr><td>튜브측 상관식</td><td>Seban-Shimazaki</td><td>Lyon-Martinelli와 차이 약 0.5%</td></tr>
+      <tr><td>전체 열저항 구성</td><td>튜브 벽 56%, 2차측 대류 26%, 1차측 대류 18%</td><td>벽이 가장 큰 저항</td></tr>
+      <tr><td>시간 적분</td><td>후방 오일러 음해법</td><td>큰 시간간격에서도 발산 없음</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="check">
+  <h2>코드 검산 <span class="tag">2단계</span></h2>
+  <p class="lead"><code>python ihx.py</code> 실행 결과. 7개 항목 모두 통과.</p>
+  <div class="card tbl"><table>
+    <tr><th>검산 항목</th><th>결과</th><th>판정</th></tr>
+    <tr><td>형상 (유동면적, L/A)</td><td>A1 0.63536 m², A2 0.42674 m², L/A 4.0402 m⁻¹</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>기준 밀도 대조 (800 °F, 582 °F)</td><td>849.13, 876.75 kg/m³</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>400 °C 물성</td><td>Na cp 1273 J/(kg K), k 72.9 W/(m K), 304SS k 19.0 W/(m K)</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>원통 벽 열저항 엄밀해</td><td>상대오차 3.9×10⁻¹⁶</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>등온 영점 시험 (650 K)</td><td>온도 편차 5.7×10⁻¹² K</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>과도 에너지 보존</td><td>잔차 -1.5×10⁻⁷ W</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>ε-NTU 해석해 대조 (N=400)</td><td>57.475 vs 57.470 MW (0.01%)</td><td><span class="badge b-ok">통과</span></td></tr>
+  </table></div>
+</section>
+
+<section id="steady">
+  <h2>SHRT-17 정상상태 <span class="tag">3단계</span></h2>
+  <p class="lead">사고 직전 평소 운전 상태(t = 0 s). 1차 입구 450.39 °C, 1차 451.13 kg/s, 2차 입구 301.00 °C, 2차 310.57 kg/s.</p>
+  <div class="grid two">
+    <figure class="card"><img src="도면/shrt17_steady_profile.svg" alt="SHRT-17 정상상태 온도 분포"><figcaption>높이별 온도 분포. 위쪽 고온단 온도차 5.1 K, 아래쪽 저온단 45.6 K</figcaption></figure>
+    <div class="card">
+      <h3 style="margin-top:0;font-size:16px">격자 수렴 (active 길이)</h3>
+      <div class="tbl"><table>
+        <tr><th>N</th><th>Q [MW]</th><th>57.29 MW 대비</th></tr>
+        <tr><td>10</td><td>54.16</td><td>-5.46%</td></tr>
+        <tr><td>20</td><td>55.92</td><td>-2.40%</td></tr>
+        <tr><td>40</td><td>56.77</td><td>-0.91%</td></tr>
+        <tr class="hl"><td>80 (기본)</td><td>57.18</td><td>-0.20%</td></tr>
+        <tr><td>160</td><td>57.38</td><td>+0.15%</td></tr>
+        <tr><td>320</td><td>57.47</td><td>+0.32%</td></tr>
+        <tr><td>ε-NTU 해석해</td><td>57.49</td><td>+0.35%</td></tr>
+      </table></div>
+      <p style="font-size:13px;color:var(--sub);margin:10px 0 0">칸 수를 2배로 늘릴 때마다 오차가 약 절반으로 줄어든다. 처음 쓰던 N=20은 수렴하지 않아 80으로 올렸다.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3 style="margin-top:0;font-size:16px">상관식과 길이 민감도 (N = 80)</h3>
+    <div class="tbl"><table>
+      <tr><th>조건</th><th>Q [MW]</th><th>1차 출구 [°C]</th><th>2차 출구 [°C]</th></tr>
+      <tr class="hl"><td>기본 (Mikityuk + Seban, active)</td><td>57.18</td><td>350.88</td><td>444.94</td></tr>
+      <tr><td>쉘측 Ushakov</td><td>57.26</td><td>350.74</td><td>445.14</td></tr>
+      <tr><td>쉘측 Schad-modified</td><td>57.10</td><td>351.02</td><td>444.74</td></tr>
+      <tr><td>튜브측 Lyon-Martinelli</td><td>57.47</td><td>350.38</td><td>445.68</td></tr>
+      <tr><td>튜브 전체 길이 (full)</td><td>58.00</td><td>349.47</td><td>447.02</td></tr>
+    </table></div>
+    <p style="font-size:13px;color:var(--sub);margin:10px 0 0">상관식을 바꿔도 0.5% 이내. 격자와 전열길이가 결과에 더 큰 영향을 준다.</p>
+  </div>
+</section>
+
+<section id="transient">
+  <h2>SHRT-17 과도 동작 시험 <span class="tag">4단계</span></h2>
+  <p class="lead">2차측은 사양서 경계조건 그대로, 1차 입구 온도는 450.39 °C로 고정. A는 1차 유량 고정, B는 펌프 회전수에 비례(하한 4.5%, 가정).</p>
+  <div class="callout" style="margin-bottom:14px">SHRT-17 예측이 아니라 <b>모듈이 안정적으로 도는지 보는 시험</b>이다. 실제로는 스크램 후 1차 입구 온도가 내려가므로 2차 출구 온도는 실제보다 높게 나온다.</div>
+  <div class="grid two">
+    <figure class="card"><img src="도면/shrt17_transient_0_900s.svg" alt="SHRT-17 과도 응답"><figcaption>0~900초 응답 (점선 A, 실선 B)</figcaption></figure>
+    <div class="card">
+      <div class="tbl"><table>
+        <tr><th>시각 [s]</th><th>2차 유량 [kg/s]</th><th>A: Q [MW]</th><th>B: Q [MW]</th><th>B: 1차 출구 [°C]</th></tr>
+        <tr><td>0</td><td>310.84</td><td>57.17</td><td>57.17</td><td>350.90</td></tr>
+        <tr><td>5</td><td>107.76</td><td>26.48</td><td>24.21</td><td>360.30</td></tr>
+        <tr><td>15</td><td>48.64</td><td>10.18</td><td>10.33</td><td>364.99</td></tr>
+        <tr><td>30</td><td>28.27</td><td>5.47</td><td>5.51</td><td>356.61</td></tr>
+        <tr><td>50</td><td>23.58</td><td>4.51</td><td>4.23</td><td>320.85</td></tr>
+        <tr><td>100</td><td>19.18</td><td>3.65</td><td>3.62</td><td>316.32</td></tr>
+        <tr><td>300</td><td>20.53</td><td>3.92</td><td>3.85</td><td>312.68</td></tr>
+        <tr><td>600</td><td>23.50</td><td>4.53</td><td>4.35</td><td>302.27</td></tr>
+        <tr><td>900</td><td>17.20</td><td>3.47</td><td>3.57</td><td>299.72</td></tr>
+      </table></div>
+      <ul class="tight" style="font-size:14px;color:var(--sub)">
+        <li>2차 유량이 정격의 약 5.5%까지 줄어도 발산, 진동 없음</li>
+        <li>에너지 보존 잔차 최대 5.9×10⁻⁶ W</li>
+        <li>열량은 57 MW에서 약 4 MW로 감소</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="shrt45r">
+  <h2>SHRT-45R 2차측 초기 유량 판정 <span class="tag">5단계</span></h2>
+  <p class="lead">사양서 초기조건 표(표 3.2.1.1)에는 5474.5 gpm, 유량 경계조건 표(표 3.2.4.2.1) 0초 값에는 5079.5 gpm으로 7.2% 다르게 적혀 있다.</p>
+  <div class="grid two">
+    <figure class="card"><img src="도면/shrt45r_flow_comparison.svg" alt="SHRT-45R 유량 후보 비교"><figcaption>두 유량 후보로 계산한 60 MW 열수지 비교</figcaption></figure>
+    <div class="card">
+      <div class="tbl"><table>
+        <tr><th>항목</th><th>5079.5 gpm</th><th>5474.5 gpm</th></tr>
+        <tr><td>질량유량</td><td>280.97 kg/s</td><td><b>302.82 kg/s</b></td></tr>
+        <tr><td>60 MW에 필요한 2차 출구</td><td>456.01 °C</td><td>443.80 °C</td></tr>
+        <tr><td>1차 입구(444.05 °C)와 차이</td><td class="hot">-11.96 K (역전)</td><td>+0.25 K</td></tr>
+        <tr><td>최대 가능 열량</td><td>55.76 MW</td><td>60.10 MW</td></tr>
+        <tr><td>ihx.py 열량 (N=80)</td><td>54.79 MW</td><td>58.43 MW</td></tr>
+        <tr><td>판정</td><td><span class="badge b-warn">성립 불가</span></td><td><span class="badge b-ok">권장</span></td></tr>
+      </table></div>
+      <div class="callout ok" style="margin-top:12px">유량 경계조건 표 전체에 <b>1.07776배</b>를 곱해 0초가 302.82 kg/s로 매끄럽게 출발하도록 보정한다. 코드에서는 <code>load_secondary_bc("SHRT45R", flow_scale=SHRT45R_FLOW_SCALE)</code> 한 줄이면 된다.</div>
+    </div>
+  </div>
+  <div class="grid two" style="margin-top:14px">
+    <figure class="card"><img src="도면/shrt45r_transient_scaling.svg" alt="SHRT-45R 보정 배율 민감도"><figcaption>0~900초 보정안과 원본 표 비교</figcaption></figure>
+    <div class="card">
+      <div class="tbl"><table>
+        <tr><th>시각 [s]</th><th>보정안 Q / 1차 출구</th><th>원본 Q / 1차 출구</th><th>1차 출구 차이</th></tr>
+        <tr><td>0</td><td>58.43 / 345.52</td><td>58.43 / 345.52</td><td>0.00 K</td></tr>
+        <tr><td>1</td><td>49.57 / 345.89</td><td>47.07 / 346.67</td><td>-0.78 K</td></tr>
+        <tr><td>15</td><td>10.03 / 370.45</td><td>9.33 / 375.26</td><td>-4.82 K</td></tr>
+        <tr class="hl"><td>60</td><td>4.22 / 347.84</td><td>3.92 / 353.68</td><td>-5.84 K</td></tr>
+        <tr><td>100</td><td>4.11 / 311.01</td><td>3.84 / 316.30</td><td>-5.29 K</td></tr>
+        <tr><td>300</td><td>5.12 / 290.20</td><td>4.81 / 292.34</td><td>-2.14 K</td></tr>
+        <tr><td>900</td><td>4.64 / 275.82</td><td>4.66 / 276.29</td><td>-0.47 K</td></tr>
+      </table></div>
+      <p style="font-size:13px;color:var(--sub);margin:10px 0 0">Q는 MW, 온도는 °C. 펌프가 멈추고 자연순환으로 넘어가는 15~100초 구간에서 1차 출구 온도가 최대 5.85 K 차이 난다. 이 온도가 자연순환 부력을 정하므로 보정안을 기본으로 쓴다.</p>
+    </div>
+  </div>
+  <div class="callout" style="margin-top:14px">이 판정은 실측이 아니라 사양서 숫자끼리 맞는지 본 것이다. IHX 열량 = 노심 출력 60 MW, IHX 1차 입구 = 노심 혼합 출구라는 두 전제가 깔려 있다.</div>
+</section>
+
+<section id="next">
+  <h2>남은 일</h2>
+  <div class="card">
+    <ul class="tight">
+      <li><b>실측 비교:</b> 논문 그래프의 IHX 1차 입구 온도와 1차 유량을 디지타이징해 <code>--primary-csv</code>로 넣고 2차 출구 온도를 실측과 비교</li>
+      <li><b>계통 결합:</b> 노심, Z-pipe, 저온풀, 루프 운동량 파트와 연결 (<code>create_ihx</code>, <code>solve_ihx_steady</code>, <code>step_ihx</code>)</li>
+      <li><b>저유량 열전달:</b> 유량 5% 수준에서 튜브측이 층류 영역에 들어가므로 Nu 하한 처리 검토</li>
+      <li><b>팀 합의:</b> SHRT-45R 5474.5 gpm 채택, 304SS 물성식 통일, IHX 형상 손실계수</li>
+      <li><b>확인 필요:</b> 1차측 출구 창 높이 2.372 m는 그림 판독값</li>
+    </ul>
+  </div>
+</section>
+
+<section id="files">
+  <h2>파일 위치</h2>
+  <div class="card tbl"><table class="files">
+    <tr><th>무엇</th><th>어디</th></tr>
+    <tr><td>IHX 계산 코드</td><td><code>ihx.py</code></td></tr>
+    <tr><td>정상상태 점검</td><td><code>스크립트/check_steady_shrt17.py</code> → <code>스크립트/steady_shrt17_results.json</code></td></tr>
+    <tr><td>SHRT-17 과도</td><td><code>스크립트/run_transient_shrt17.py</code> → <code>스크립트/transient_shrt17_results.csv</code></td></tr>
+    <tr><td>SHRT-45R 유량 판정</td><td><code>스크립트/check_shrt45r_flow.py</code> → <code>스크립트/shrt45r_flow_check.json</code></td></tr>
+    <tr><td>SHRT-45R 과도 비교</td><td><code>스크립트/run_transient_shrt45r.py</code> → <code>스크립트/transient_shrt45r_results.csv</code></td></tr>
+    <tr><td>그림</td><td><code>도면/</code></td></tr>
+    <tr><td>경계조건</td><td><code>경계조건_CSV/</code> (사양서 표 SI 변환 8개)</td></tr>
+    <tr><td>자세한 설명</td><td><code>03</code>~<code>07</code> 문서, 쉬운 요약은 <code>08_단계설명.md</code></td></tr>
+  </table></div>
+</section>
+
+</main>
+
+<footer>기준 자료: ANL-ARC-226 Rev.1 (2012). 수치는 2026-12-02 전체 스크립트 재실행 결과와 대조함.</footer>
+</body>
+</html>
