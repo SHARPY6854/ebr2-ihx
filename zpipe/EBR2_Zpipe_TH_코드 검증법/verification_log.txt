@@ -1,0 +1,59 @@
+PASS: N=9 total length
+PASS: N=9 total volume = A*L
+PASS: N=9 uniform adiabatic temperature
+PASS: N=9 energy residual
+PASS: N=18 total length
+PASS: N=18 total volume = A*L
+PASS: N=18 uniform adiabatic temperature
+PASS: N=18 energy residual
+PASS: N=36 total length
+PASS: N=36 total volume = A*L
+PASS: N=36 uniform adiabatic temperature
+PASS: N=36 energy residual
+PASS: N=9 pulse energy t=0
+PASS: N=9 pulse energy t=1
+PASS: N=9 pulse energy t=2
+PASS: N=9 pulse energy t=3
+PASS: N=9 pulse energy t=4
+PASS: N=9 pulse energy t=5
+PASS: N=9 pulse energy t=6
+PASS: N=9 pulse energy t=7
+PASS: N=9 temp bounds
+PASS: N=18 pulse energy t=0
+PASS: N=18 pulse energy t=1
+PASS: N=18 pulse energy t=2
+PASS: N=18 pulse energy t=3
+PASS: N=18 pulse energy t=4
+PASS: N=18 pulse energy t=5
+PASS: N=18 pulse energy t=6
+PASS: N=18 pulse energy t=7
+PASS: N=18 temp bounds
+PASS: N=36 pulse energy t=0
+PASS: N=36 pulse energy t=1
+PASS: N=36 pulse energy t=2
+PASS: N=36 pulse energy t=3
+PASS: N=36 pulse energy t=4
+PASS: N=36 pulse energy t=5
+PASS: N=36 pulse energy t=6
+PASS: N=36 pulse energy t=7
+PASS: N=36 temp bounds
+PASS: UA conservation step=0
+PASS: UA conservation step=1
+PASS: UA conservation step=2
+PASS: UA conservation step=3
+PASS: UA conservation step=4
+PASS: UA conservation step=5
+PASS: UA conservation step=6
+PASS: UA conservation step=7
+PASS: UA conservation step=8
+PASS: UA conservation step=9
+PASS: UA cooling below inlet temperature
+PASS: loop momentum equilibrium
+PASS: missing/invalid input blocked A
+PASS: missing/invalid input blocked UA
+ALL LECTURE-MODEL UNIT TESTS PASSED; EBR-II VALIDATION NOT PERFORMED
+PASS: course hydraulic inertia
+PASS: zero-K test pressure loss
+PASS: unknown local z disables gravity
+PASS: actual K cannot silently default to zero
+HYDRAULIC CHECKS PASSED

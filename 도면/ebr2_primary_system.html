@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EBR-II 1차계통 계통도</title>
+<meta name="claude:search" content="EBR-II 소듐냉각고속로 1차계통 전체 계통도. 노심, 상부 플레넘, Z-pipe, IHX, 저온풀, 1차 펌프, 중간 루프를 높이 눈금과 함께 단면 그림으로 보여 주고, 부품을 누르면 역할과 모델 입출력, 진행 상태가 나온다. 부품 사이에 넘겨야 하는 온도와 유량 표가 함께 있는 P&ID 스타일 도면이다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 공학 도면처럼 담백하고 정확하게. 숫자에는 출처가 붙는다.
+   IDEA: 원자로 계통 P&ID 도판. 뜨거운 나트륨은 주홍, 식은 나트륨은 코발트.
+   PICTURE: 1차 탱크 단면. 왼쪽 높이 눈금은 노심 하단 기준 실제 높이.
+   COLOUR and TYPE: 흰 도면 바탕, 잉크색 선, 주홍/코발트/보라 세 가지 유체색. IBM Plex Sans KR.
+   LAYOUT: 제목 아래 큰 도면 + 오른쪽 부품 설명 패널, 그 아래 부품 간 신호 표. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbfa,#0e1217);--ink:light-dark(#141a21,#e6eaef);--mute:light-dark(#5a6573,#98a3b0);
+--line:light-dark(#c9d0d8,#2b3440);--panel:light-dark(#ffffff,#151b23);
+--hot:light-dark(#d9480f,#ff7a45);--cold:light-dark(#1c6dd0,#5aa2ff);--sec:light-dark(#7a3db8,#b58cf0);
+--pool:light-dark(#e6effa,#12243a);--gas:light-dark(#f1f3f5,#1a2029);--steel:light-dark(#8a95a3,#6b7684)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px);max-width:1340px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.08;margin:0 0 10px;text-wrap:balance}
+h2{font-size:22px;margin:0 0 12px}
+.lede{color:var(--mute);max-width:70ch;margin:0}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;margin-top:22px}
+@media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px}
+svg.plant{width:100%;height:auto;display:block}
+figcaption{font-size:13px;color:var(--mute);padding:6px 6px 2px}
+.comp{cursor:pointer}.comp:focus{outline:none}
+.comp:focus-visible .hl,.comp.sel .hl{stroke:var(--ink);stroke-width:2.5;stroke-dasharray:5 4}
+.flow{stroke-dasharray:6 10;animation:run 1.2s linear infinite}
+@keyframes run{to{stroke-dashoffset:-16}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+.lbl{font-size:13px;fill:var(--ink);font-weight:600}.sm{font-size:11px;fill:var(--mute);font-weight:400}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;align-self:start}
+aside h3{margin:0 0 4px;font-size:21px}
+.chip{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;margin:4px 0 10px;font-weight:600}
+.ok{background:light-dark(#e3f6ea,#123322);color:light-dark(#17703f,#7ddca3)}
+.part{background:light-dark(#fff3dc,#3a2a0e);color:light-dark(#8a5a00,#f4c069)}
+.none{background:light-dark(#eef0f3,#232a33);color:var(--mute)}
+dl{margin:0;display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:6px 10px;font-size:14.5px}
+dt{color:var(--mute)}dd{margin:0}
+.hint{font-size:13px;color:var(--mute);margin-top:12px}
+.picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.picks button{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.picks button[aria-pressed=true]{border-color:var(--ink);font-weight:600}
+.picks button:focus-visible{outline:2px solid var(--cold);outline-offset:2px}
+table{width:100%;border-collapse:collapse;font-size:14.5px;background:var(--panel)}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mute);margin:10px 4px 0}
+.key i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.note{font-size:13px;color:var(--mute);margin-top:12px;max-width:90ch}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band">
+<h1>EBR-II 1차계통: 나트륨이 도는 길과 각 파트가 주고받는 값</h1>
+<p class="lede">펌프가 저온풀에서 빨아들인 나트륨은 노심에서 데워지고, 상부 플레넘과 Z-pipe를 지나 IHX에서 중간 루프로 열을 넘긴 뒤 다시 저온풀로 돌아옵니다. 부품을 누르면 역할, 모델 입출력, 진행 상태가 나옵니다.</p>
+
+<div class="wrap">
+<figure>
+<svg class="plant" viewBox="-70 0 1170 600" role="img" aria-label="EBR-II 1차 탱크 단면 계통도: 1차 펌프 두 대, 하부 플레넘, 노심, 상부 플레넘, Z-pipe, IHX, 저온풀, 그리고 탱크 밖 중간 루프와 증기발생기">
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+<pattern id="tubes" width="6" height="10" patternUnits="userSpaceOnUse"><line x1="3" y1="0" x2="3" y2="10" stroke="var(--steel)" stroke-width="1.2"/></pattern>
+</defs>
+
+<!-- 높이 눈금: y = 560 - (z + 1.6) * 68 -->
+<g font-size="11" fill="var(--mute)">
+<line x1="-10" y1="20" x2="-10" y2="560" stroke="var(--line)"/>
+<g stroke="var(--line)" stroke-dasharray="3 5" opacity=".9">
+<line x1="-10" y1="451.2" x2="900" y2="451.2"/><line x1="-10" y1="370.8" x2="900" y2="370.8"/>
+<line x1="-10" y1="345.1" x2="900" y2="345.1"/><line x1="-10" y1="289.9" x2="900" y2="289.9"/>
+<line x1="-10" y1="115.4" x2="900" y2="115.4"/><line x1="-10" y1="86.2" x2="900" y2="86.2"/>
+</g>
+<text x="-16" y="455" text-anchor="end">0 m</text><text x="-16" y="375" text-anchor="end">1.182</text>
+<text x="-16" y="349" text-anchor="end">1.559</text><text x="-16" y="294" text-anchor="end">2.372</text>
+<text x="-16" y="119" text-anchor="end">4.939</text><text x="-16" y="90" text-anchor="end">5.369</text>
+<text x="-62" y="16" class="sm">높이 z</text>
+</g>
+
+<!-- 탱크와 저온풀 -->
+<g class="comp" data-id="pool" tabindex="0" role="button" aria-label="저온풀">
+<rect class="hl" x="40" y="40" width="860" height="520" rx="6" fill="var(--gas)" stroke="var(--steel)" stroke-width="3"/>
+<rect x="43" y="62" width="854" height="495" fill="var(--pool)"/>
+<text x="540" y="535" class="lbl">저온풀 (1차 탱크 나트륨)</text>
+<text x="540" y="551" class="sm">약 340 m³, 덮개 기체 아래 자유 수면</text>
+</g>
+
+<!-- 1차 펌프 두 대 -->
+<g class="comp" data-id="pump" tabindex="0" role="button" aria-label="1차 펌프 두 대">
+<g fill="var(--panel)" stroke="var(--ink)" stroke-width="1.6">
+<line x1="130" y1="40" x2="130" y2="300"/><line x1="200" y1="40" x2="200" y2="300"/>
+<rect class="hl" x="112" y="300" width="36" height="150" rx="6"/><rect class="hl" x="182" y="300" width="36" height="150" rx="6"/>
+</g>
+<path d="M120,462 q10,-14 20,0 M190,462 q10,-14 20,0" fill="none" stroke="var(--cold)" stroke-width="2"/>
+<text x="165" y="32" text-anchor="middle" class="lbl">1차 펌프 ×2</text>
+</g>
+
+<!-- 펌프 토출관 -> 하부 플레넘 -->
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M130,450 V545 H260 V512 H290 M200,450 V545" stroke="var(--cold)" stroke-width="9" opacity=".35"/>
+<path class="flow" d="M130,450 V545 H260 V512 H290 M200,450 V545" stroke="var(--cold)" stroke-width="3"/>
+</g>
+
+<!-- 하부 플레넘, 노심, 상부 플레넘 -->
+<g class="comp" data-id="lp" tabindex="0" role="button" aria-label="하부 플레넘">
+<rect class="hl" x="290" y="492" width="120" height="40" fill="light-dark(#cfe0f6,#183354)" stroke="var(--ink)" stroke-width="1.4"/>
+<text x="350" y="517" text-anchor="middle" class="sm" style="fill:var(--ink)">하부 플레넘</text>
+</g>
+<g class="comp" data-id="core" tabindex="0" role="button" aria-label="노심">
+<rect class="hl" x="300" y="390" width="100" height="102" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.4"/>
+<rect x="300" y="427.9" width="100" height="23.3" fill="var(--hot)" opacity=".85"/>
+<g stroke="var(--steel)" stroke-width="1">
+<line x1="315" y1="392" x2="315" y2="490"/><line x1="330" y1="392" x2="330" y2="490"/><line x1="345" y1="392" x2="345" y2="490"/>
+<line x1="360" y1="392" x2="360" y2="490"/><line x1="375" y1="392" x2="375" y2="490"/><line x1="390" y1="392" x2="390" y2="490"/>
+</g>
+<text x="350" y="478" text-anchor="middle" class="lbl">노심</text>
+</g>
+<g class="comp" data-id="up" tabindex="0" role="button" aria-label="상부 플레넘">
+<rect class="hl" x="290" y="342" width="120" height="48" fill="light-dark(#fde3d6,#3d1d10)" stroke="var(--ink)" stroke-width="1.4"/>
+<text x="350" y="362" text-anchor="middle" class="sm" style="fill:var(--ink)">상부 플레넘</text>
+</g>
+
+<!-- Z-pipe -->
+<g class="comp" data-id="zpipe" tabindex="0" role="button" aria-label="Z-pipe">
+<path class="hl" d="M410,370.8 H540 L640,117.5 H760" fill="none" stroke="var(--hot)" stroke-width="12" opacity=".3" stroke-linejoin="round"/>
+<path class="flow" d="M410,370.8 H540 L640,117.5 H760" fill="none" stroke="var(--hot)" stroke-width="3.5" stroke-linejoin="round"/>
+<circle cx="690" cy="117.5" r="9" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.4"/>
+<text x="690" y="98" text-anchor="middle" class="sm">보조 EM 펌프</text>
+<text x="606" y="250" class="lbl">Z-pipe</text>
+<text x="606" y="266" class="sm">중심선 11.652 m</text>
+</g>
+
+<!-- IHX -->
+<g class="comp" data-id="ihx" tabindex="0" role="button" aria-label="IHX 중간 열교환기">
+<rect x="785" y="40" width="30" height="46" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.4"/>
+<rect class="hl" x="760" y="80" width="80" height="265" rx="4" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.8"/>
+<rect x="766" y="86.2" width="68" height="213.2" fill="url(#tubes)"/>
+<rect x="795" y="40" width="10" height="300" fill="light-dark(#e4d6f5,#2c1d44)" stroke="var(--sec)" stroke-width="1"/>
+<g fill="none" stroke="var(--cold)" stroke-width="2.4">
+<path d="M760,289.9 H722" marker-end="url(#ah)" color="var(--cold)"/><path d="M840,289.9 H878" marker-end="url(#ah)" color="var(--cold)"/>
+</g>
+<text x="750" y="200" text-anchor="end" class="lbl">IHX</text>
+<text x="750" y="216" text-anchor="end" class="sm">튜브 3,026개</text>
+</g>
+
+<!-- 중간 루프 (탱크 밖) -->
+<g class="comp" data-id="sec" tabindex="0" role="button" aria-label="중간 루프와 증기발생기">
+<g fill="none" stroke-linejoin="round" stroke-linecap="round">
+<path d="M825,40 V18 H1000 V180" stroke="var(--hot)" stroke-width="8" opacity=".3"/>
+<path class="flow" d="M825,40 V18 H1000 V180" stroke="var(--hot)" stroke-width="3"/>
+<path d="M1000,330 V440 H1085 V8 H800 V40" stroke="var(--sec)" stroke-width="8" opacity=".3"/>
+<path class="flow" d="M1000,330 V440 H1085 V8 H800 V40" stroke="var(--sec)" stroke-width="3"/>
+</g>
+<rect class="hl" x="935" y="180" width="130" height="150" rx="8" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.6"/>
+<text x="1000" y="250" text-anchor="middle" class="lbl">증기발생기</text>
+<text x="1000" y="266" text-anchor="middle" class="sm">탱크 밖</text>
+<circle cx="1000" cy="400" r="14" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.6"/>
+<text x="1022" y="390" class="sm">2차 펌프</text>
+<text x="1000" y="470" text-anchor="middle" class="lbl">중간 루프</text>
+</g>
+</svg>
+<div class="key">
+<span><i style="background:var(--hot)"></i>뜨거운 나트륨</span>
+<span><i style="background:var(--cold)"></i>식은 1차 나트륨</span>
+<span><i style="background:var(--sec)"></i>중간 루프 귀환 (식은 2차 나트륨)</span>
+<span><i style="background:var(--steel)"></i>튜브, 집합체</span>
+</div>
+<figcaption>높이 눈금은 노심 하단 기준 실제 값(ANL-ARC-226 Rev.1, 이 저장소 문서)이고, 펌프, 플레넘, 증기발생기의 크기와 가로 위치는 개략입니다. 주홍 띠는 유효 노심(0~0.343 m)입니다.</figcaption>
+</figure>
+
+<aside aria-live="polite">
+<h3 id="pName"></h3>
+<span id="pChip" class="chip"></span>
+<dl id="pBody"></dl>
+<div class="picks" id="picks"></div>
+<p class="hint">도면의 부품을 눌러도 바뀝니다.</p>
+</aside>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<h2>부품 사이에 넘겨야 하는 값 (SHRT-17, 0초)</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>보내는 쪽 → 받는 쪽</th><th>넘기는 값</th><th>0초 값</th><th>근거</th></tr></thead>
+<tbody id="sig"></tbody>
+</table>
+</div>
+<p class="note">gpm은 사양서 기준온도 800 °F의 SAS4A 나트륨 밀도(849.13 kg/m³)로 kg/s로 바꿨습니다. 유량이 위치마다 다른 것은 누설 때문이며, IHX는 입구 누설 17.5 gpm이 번들을 거치지 않는다고 가정합니다. 1차 유량의 시간 변화는 사양서에 없어서 루프 운동량식으로 구해야 하고, 실측 곡선은 NURETH-16 Phase 2 논문 Fig. 3, 4에 있습니다. Z-pipe 출구 높이는 Z-pipe 문서에 4.908 m, IHX 문서에 4.939 m로 적혀 있어 0.03 m 차이가 납니다.</p>
+</section>
+
+<script>
+{
+const C={
+pump:{n:"1차 펌프 ×2",s:"none",st:"이 저장소에 코드 없음",r:"저온풀 나트륨을 빨아들여 하부 플레넘으로 밀어 넣는 원심 펌프 두 대. 사고 때 정지하면 관성으로 약 40초에 걸쳐 감속합니다.",i:"회전수 n(t): 사양서 표 3.1.4.1.1 (경계조건)",o:"펌프 수두 ΔP_pump → 루프 운동량식",d:"정격 수두 358,530 Pa (37.7 m 표기와 불일치). 0초 총유량 8,699.1 gpm = 466.0 kg/s"},
+lp:{n:"하부 플레넘",s:"none",st:"이 저장소에 코드 없음",r:"펌프 토출 나트륨을 모아 노심 집합체들로 나눠 보내는 방.",i:"펌프 유량, 저온풀 온도",o:"노심 입구 유량, 온도",d:"0초 8,678.6 gpm (표 5.3.1.1). 노심 입구 온도 351.56 °C"},
+core:{n:"노심",s:"none",st:"이 저장소에 코드 없음",r:"금속연료(U-5Fs) 집합체에서 핵분열 열과 붕괴열이 나트륨으로 넘어가는 곳. 자연순환의 뜨거운 다리.",i:"출력 P(t): 사양서 표 3.1.4.2.1 (SHRT-17은 시간표, SHRT-45R은 점동특성), 노심 입구 유량, 온도",o:"노심 출구 온도 T_core,out(t), 압력손실, 부력",d:"초기 57.29 MW. 0초 노심 출구 혼합온도 450.39 °C (열수지 계산값)"},
+up:{n:"상부 플레넘",s:"none",st:"이 저장소에 코드 없음 (팀원 자료조사 있음)",r:"노심 출구 나트륨이 섞이는 큰 방. 사고 때 열성층이 생겨 Z-pipe 입구 온도를 늦추고 흐리게 합니다.",i:"노심 출구 온도, 유량",o:"Z-pipe 입구 온도 T_UP(t)",d:"IHX 계산에서는 완전 혼합을 가정. 19개 기관 모두 Z-pipe 입구 온도를 정확히 맞추지 못함 (열성층)"},
+zpipe:{n:"Z-pipe",s:"part",st:"형상, 노드화 완료. 열수력은 강의식 틀만 (A, UA 미정)",r:"상부 플레넘에서 IHX 1차측으로 뜨거운 나트륨을 옮기는 이중관. 단열이면 온도를 바꾸지 않고 약 2초 늦춰 전달합니다.",i:"T_UP(t), ṁ(t), 저온풀 온도",o:"Z-pipe 출구 온도 = IHX 1차 입구 온도 T1_in(t)",d:"중심선 11.652 m, 직선 5 + 곡관 4, 입구 1.182 m → 출구 4.908 m. 내관 NPS 14 Sch10 (A ≈ 0.0924 m²), 외관 NPS 18, 사이에 정체 나트륨. 상부 직선 구간에 보조 EM 펌프"},
+ihx:{n:"IHX (중간 열교환기)",s:"ok",st:"완료: 모델, 검산, SHRT-17 정상상태, 과도 동작 시험, SHRT-45R 유량 판정",r:"1차 나트륨(쉘측, 위→아래)이 튜브 벽을 사이에 두고 중간 루프 나트륨(튜브 안, 아래→위)에 열을 넘기는 대향류 열교환기. 자연순환의 차가운 다리.",i:"T1_in, ṁ1 (Z-pipe, 루프 운동량에서), T2_in, ṁ2 (사양서 표 3.1.4.2.1~2)",o:"T1_out → 저온풀, T2_out, 열량 Q, Δp, 중력 수두, L/A → 루프 운동량식",d:"80층 × 3온도(1차, 벽, 2차). 유효 전열길이 2.567 m (4.939 → 2.372 m). 정상상태 57.18 MW (사양 57.29 MW, −0.2%)"},
+pool:{n:"저온풀",s:"none",st:"이 저장소에 코드 없음",r:"IHX에서 식은 나트륨이 모이는 큰 탱크. 열용량이 커서 온도가 천천히 바뀌고, 펌프 흡입 온도를 정합니다.",i:"IHX 1차 출구 온도, 유량",o:"펌프 흡입 온도 = 노심 입구 온도",d:"1차 탱크 나트륨 약 340 m³. 0초 351.56 °C"},
+sec:{n:"중간 루프와 증기발생기",s:"none",st:"해석 범위 밖 (사양서가 IHX 입구 값을 줌)",r:"방사화되지 않은 2차 나트륨이 IHX에서 열을 받아 탱크 밖 증기발생기로 옮기는 루프. 1차 나트륨이 물과 만나지 않게 합니다.",i:"(범위 밖)",o:"IHX 2차측 입구 온도 T2_in(t), 유량 ṁ2(t): 사양서 시간표",d:"0초 301.0 °C, 310.57 kg/s. 사고 때 900초에 17.2 kg/s (정격의 약 5.5%)"}
+};
+const order=["pump","lp","core","up","zpipe","ihx","pool","sec"];
+const chip={ok:"ok",part:"part",none:"none"};
+const S=[
+["1차 펌프 → 하부 플레넘","펌프 유량","466.0 kg/s (8,699.1 gpm)","표 5.3.1.1"],
+["하부 플레넘 → 노심","노심 입구 유량, 온도","464.9 kg/s, 351.56 °C","표 5.3.1.1, 표 3.1.1.1"],
+["노심 → 상부 플레넘","노심 출구 혼합온도","450.39 °C (455.4 kg/s, 8,500 gpm)","57.29 MW 열수지 계산"],
+["상부 플레넘 → Z-pipe","T_UP(t), ṁ(t)","450.39 °C (완전 혼합 가정)","상부 플레넘 파트"],
+["Z-pipe → IHX","T1_in(t), ṁ1(t)","450.39 °C, 452.1 kg/s (8,438.5 gpm)","Z-pipe 단열 가정, 표 5.3.1.1"],
+["IHX 번들 유량","ṁ1 (입구 누설 제외)","451.13 kg/s (8,421.0 gpm)","표 5.3.1.1, 누설 번들 우회 가정"],
+["IHX → 저온풀","T1_out(t)","350.90 °C","ihx.py 정상상태"],
+["중간 루프 → IHX","T2_in(t), ṁ2(t)","301.0 °C, 310.57 kg/s","사양서 표 3.1.1.1, 3.1.4.2.1~2"],
+["IHX → 중간 루프","T2_out(t)","444.92 °C","ihx.py 정상상태"],
+["모든 부품 → 루프 운동량식","Δp, 중력 수두, L/A","IHX L/A = 4.04 m⁻¹","→ 1차 유량 ṁ(t) 결정"]
+];
+document.getElementById("sig").innerHTML=S.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${r[2]}</td><td>${r[3]}</td></tr>`).join("");
+const picks=document.getElementById("picks");
+picks.innerHTML=order.map(k=>`<button type="button" data-id="${k}" aria-pressed="false">${C[k].n.split(" (")[0]}</button>`).join("");
+function show(k){
+ const c=C[k];
+ document.getElementById("pName").textContent=c.n;
+ const ch=document.getElementById("pChip");ch.textContent=c.st;ch.className="chip "+chip[c.s];
+ const rows=[["역할",c.r],["입력",c.i],["출력",c.o],["수치",c.d]];
+ const dl=document.getElementById("pBody");dl.innerHTML="";
+ for(const [a,b] of rows){const dt=document.createElement("dt");dt.textContent=a;const dd=document.createElement("dd");dd.textContent=b;dl.append(dt,dd)}
+ for(const g of document.querySelectorAll(".comp"))g.classList.toggle("sel",g.dataset.id===k);
+ for(const b of picks.querySelectorAll("button"))b.setAttribute("aria-pressed",b.dataset.id===k?"true":"false");
+}
+for(const g of document.querySelectorAll(".comp")){
+ g.addEventListener("click",()=>show(g.dataset.id));
+ g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();show(g.dataset.id)}});
+}
+picks.addEventListener("click",e=>{const b=e.target.closest("button");if(b)show(b.dataset.id)});
+show("ihx");
+}
+</script>
+</body>
+</html>
