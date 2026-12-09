@@ -1,0 +1,33 @@
+EBR-II Z-pipe 1D Nodalization — Geometry-only verification
+Straight total : 7.649000000 m
+Bend arc total : 3.990817508 m (before normalization)
+Bend target    : 4.003000000 m
+Bend scale     : 1.003052630756 [project geometry adjustment]
+End elevations : 1.182 -> 4.908 m
+NOTE: Per-node elevations and actual sodium volumes are not yet verified.
+
+N= 9  file=zpipe_nodes_09.csv  mean_dx=1.294667 m
+  sum(length) = 11.652000000 m
+  total_length                     : PASS
+  boundary_continuity              : PASS
+  positive_lengths                 : PASS
+  volume_over_area                 : PASS
+  endpoint_elevation_difference    : PASS
+
+N=18  file=zpipe_nodes_18.csv  mean_dx=0.647333 m
+  sum(length) = 11.652000000 m
+  total_length                     : PASS
+  boundary_continuity              : PASS
+  positive_lengths                 : PASS
+  volume_over_area                 : PASS
+  endpoint_elevation_difference    : PASS
+
+N=36  file=zpipe_nodes_36.csv  mean_dx=0.323667 m
+  sum(length) = 11.652000000 m
+  total_length                     : PASS
+  boundary_continuity              : PASS
+  positive_lengths                 : PASS
+  volume_over_area                 : PASS
+  endpoint_elevation_difference    : PASS
+
+NOT VERIFIED: local z(s), absolute V (m3), thermal-hydraulic grid independence.
