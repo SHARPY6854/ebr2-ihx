@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EBR-II Z-pipe 모델 결과 정리</title>
+<meta name="claude:search" content="EBR-II 원자로 출구 배관(Z-pipe) 1D 열수력 모델의 결과 정리 페이지. 이중관 열손실 모델을 어떻게 세우고 풀었는지, IHX와 어떻게 연결되는지, 검산과 민감도, 18칸 노드표를 그림과 표로 쉽게 설명한다. 원자력 계통해석 보고서, V&V 요약 페이지.">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #111827; --sub: #4b5563; --mute: #6b7280;
+    --line: #e5e7eb; --hot: #dc2626; --cold: #2563eb; --ok: #15803d; --warn: #b45309;
+    --accent: #1e3a5f;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    line-height: 1.6; font-size: 15px; overflow-x: clip; }
+  header { background: var(--accent); color: #fff; padding: 40px 24px 32px; }
+  header .wrap { max-width: 1080px; margin: 0 auto; }
+  header .eyebrow { font-size: 13px; opacity: .75; }
+  header h1 { margin: 6px 0 8px; font-size: 30px; line-height: 1.25; }
+  header p { margin: 0; opacity: .88; max-width: 780px; }
+  nav { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.95);
+    border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+  nav .wrap { max-width: 1080px; margin: 0 auto; display: flex; gap: 4px; overflow-x: auto; padding: 0 16px; }
+  nav a { padding: 12px 12px; color: var(--sub); text-decoration: none; font-size: 14px; white-space: nowrap;
+    border-bottom: 2px solid transparent; }
+  nav a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 64px; }
+  section { margin-bottom: 40px; scroll-margin-top: 56px; }
+  h2 { font-size: 22px; margin: 0 0 4px; }
+  h2 .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--accent);
+    background: #e8eef6; border-radius: 999px; padding: 2px 10px; margin-left: 8px; vertical-align: middle; }
+  h3 { font-size: 16px; margin: 0 0 8px; }
+  .lead { color: var(--sub); margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .grid { display: grid; gap: 14px; }
+  .kpis { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .kpi .label { font-size: 13px; color: var(--mute); }
+  .kpi .value { font-size: 28px; font-weight: 700; margin: 2px 0; font-variant-numeric: tabular-nums; }
+  .kpi .value small { font-size: 15px; font-weight: 500; color: var(--sub); }
+  .kpi .note { font-size: 13px; color: var(--sub); }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 6px; padding: 1px 8px; white-space: nowrap; }
+  .b-ok { background: #dcfce7; color: var(--ok); }
+  .b-warn { background: #fef3c7; color: var(--warn); }
+  .b-info { background: #e0e7ff; color: #3730a3; }
+  .steps { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .step { border-top: 3px solid var(--accent); }
+  .step .n { font-size: 12px; color: var(--mute); font-weight: 600; }
+  .step h3 { margin: 2px 0 6px; }
+  .step p { margin: 0; font-size: 14px; color: var(--sub); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+  th { background: #f3f4f6; color: var(--sub); font-weight: 600; font-size: 13px; }
+  th:first-child, td:first-child { text-align: left; }
+  tr.hl td { background: #f0f7ff; font-weight: 600; }
+  .tbl { overflow-x: auto; }
+  .left td, .left th { text-align: left; }
+  figure { margin: 0; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+  figcaption { font-size: 13px; color: var(--mute); margin-top: 6px; }
+  .two { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  @media (max-width: 820px) { .two { grid-template-columns: minmax(0,1fr); } }
+  ul.tight, ol.tight { margin: 8px 0 0; padding-left: 20px; }
+  ul.tight li, ol.tight li { margin: 4px 0; }
+  .callout { border-left: 4px solid var(--warn); background: #fffbeb; padding: 12px 16px; border-radius: 0 8px 8px 0; font-size: 14px; }
+  .callout.ok { border-left-color: var(--ok); background: #f0fdf4; }
+  .callout.info { border-left-color: var(--accent); background: #eef3f9; }
+  .eq { font-family: Consolas, "D2Coding", monospace; font-size: 14px; background: #f8fafc; border: 1px solid var(--line);
+    border-radius: 8px; padding: 12px 14px; overflow-x: auto; white-space: pre; line-height: 1.7; }
+  code { font-family: Consolas, "D2Coding", monospace; font-size: 13px; background: #f3f4f6; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .hot { color: var(--hot); font-weight: 600; } .cold { color: var(--cold); font-weight: 600; }
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; align-items: stretch; }
+  .flow div { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 13px; text-align: center; }
+  .flow div b { display: block; font-size: 14px; color: var(--ink); }
+  .flow .me { border: 2px solid var(--hot); background: #fff5f5; }
+  .flow .ihx { border: 2px solid var(--accent); background: #f0f5fb; }
+  footer { text-align: center; color: var(--mute); font-size: 13px; padding: 24px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">SMR 안전해석 팀프로젝트 / Z-pipe 파트</div>
+    <h1>EBR-II Z-pipe(원자로 출구 배관) 1D 모델 결과 정리</h1>
+    <p>상부 플레넘에서 IHX까지 뜨거운 소듐을 옮기는 이중관을 18칸으로 나눠 풀었다. 칸마다 흐르는 소듐과 배관 덩어리 두 온도를 구하고, 저온풀로 새는 열, 마찰, 곡관, 중력까지 계산한다. 출구 온도가 그대로 IHX 1차 입구 온도가 된다. 기준 자료는 ANL-ARC-226 Rev.1 사양서다.</p>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#summary">핵심 결과</a>
+  <a href="#what">무엇을 하나</a>
+  <a href="#model">모델</a>
+  <a href="#solve">푸는 방법</a>
+  <a href="#ihx">IHX와 연결</a>
+  <a href="#input">입력과 근거</a>
+  <a href="#check">검산</a>
+  <a href="#transient">SHRT-17 과도</a>
+  <a href="#sens">민감도</a>
+  <a href="#data">실측 비교</a>
+  <a href="#nodes">노드표</a>
+  <a href="#next">남은 일</a>
+</div></nav>
+
+<main>
+
+<section id="summary">
+  <h2>핵심 결과</h2>
+  <p class="lead">SHRT-17 사고 직전 정상운전(t = 0) 기준, 보정계수 없이 계산한 값이다.</p>
+  <div class="grid kpis">
+    <div class="card kpi">
+      <div class="label">저온풀로 새는 열</div>
+      <div class="value">0.90 <small>MW</small></div>
+      <div class="note">노심 출력 57.29 MW의 1.6 % <span class="badge b-ok">이중관 단열 역할 확인</span></div>
+    </div>
+    <div class="card kpi">
+      <div class="label">입구 → 출구 온도강하</div>
+      <div class="value">1.58 <small>K</small></div>
+      <div class="note">452.38 → 450.80 °C, 해석해와 0.001 K 차이 <span class="badge b-ok">일치</span></div>
+    </div>
+    <div class="card kpi">
+      <div class="label">자체 검산</div>
+      <div class="value">14 <small>/ 14</small></div>
+      <div class="note">형상, 해석해, 에너지 보존, 극한, 중력 <span class="badge b-ok">모두 통과</span></div>
+    </div>
+    <div class="card kpi">
+      <div class="label">가장 큰 영향 인자</div>
+      <div class="value">유량</div>
+      <div class="note">유량을 실측 수준으로 낮추면 후반 온도차 약 3배 <span class="badge b-warn">루프 운동량 필요</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="what">
+  <h2>Z-pipe는 무엇을 하나</h2>
+  <p class="lead">노심에서 데워진 소듐(약 452 °C)이 IHX로 가는 길이다. 그런데 이 관은 <span class="cold">차가운 저온풀(약 353 °C)</span> 한가운데를 지나간다. 그래서 열이 새지 않도록 관을 두 겹으로 만들고 그 사이를 움직이지 않는 소듐으로 채웠다.</p>
+  <figure class="card"><img src="도면/zpipe_profile.svg" alt="Z-pipe 펼친 높이 단면과 18칸"><figcaption>관을 펼쳐서 본 높이 변화. 1.182 m에서 수평으로 나가다가 두 번 꺾이며 45°로 3.726 m 올라가고, 4.908 m에서 다시 수평으로 IHX에 닿는다. 숫자는 18칸 번호, 노란 구간(S4)에 보조 EM 펌프가 붙어 있다.</figcaption></figure>
+</section>
+
+<section id="model">
+  <h2>모델 <span class="tag">한 칸에서 일어나는 일</span></h2>
+  <p class="lead">IHX와 같은 생각이다. 칸마다 "들어온 열 − 나간 열 = 쌓인 열"을 세운다. 다른 점은 칸마다 온도가 2개이고, 열이 2차측이 아니라 저온풀로 간다는 것이다.</p>
+  <div class="grid two">
+    <figure class="card"><img src="도면/zpipe_cell.svg" alt="한 칸 단면과 열저항 비율"><figcaption>왼쪽은 관 단면, 오른쪽은 열이 지나가는 저항 다섯 개의 비율. 가운데 정체 소듐 층이 가장 큰 저항(단열재)이다. 유량이 줄면 안쪽 대류 저항이 4 %에서 22 %로 커진다.</figcaption></figure>
+    <div class="card">
+      <h3>식 두 개</h3>
+      <div class="eq">흐르는 소듐  Cf·dTf/dt = ṁ·cp·(T_up − Tf) − (Tf − Ts)/R1
+배관 덩어리  Cs·dTs/dt = (Tf − Ts)/R1 − (Ts − Tpool)/R2</div>
+      <ul class="tight" style="font-size:14px">
+        <li><b>첫 식:</b> 소듐에 쌓이는 열 = 앞 칸에서 들고 온 열 − 배관으로 빠진 열</li>
+        <li><b>둘째 식:</b> 배관에 쌓이는 열 = 소듐에게 받은 열 − 저온풀로 준 열</li>
+        <li><b>Ts</b>는 내관 벽 + 정체 소듐 + 외관 벽을 한 덩어리로 본 온도. 열용량이 흐르는 소듐보다 1.3배 크다 (130 vs 99 kJ/(m·K))</li>
+      </ul>
+      <div class="callout info" style="margin-top:12px">IHX의 <b>튜브 벽 식</b>과 모양이 똑같다. IHX 벽은 "1차가 준 열 − 2차에게 준 열", Z-pipe 배관은 "소듐이 준 열 − 저온풀에게 준 열". 상대만 바뀌었다.</div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>IHX와 나란히 보기</h3>
+    <div class="tbl"><table class="left">
+      <tr><th>항목</th><th>IHX (내 코드)</th><th>Z-pipe</th></tr>
+      <tr><td>칸</td><td>위→아래 80층</td><td>상부 플레넘→IHX 18칸</td></tr>
+      <tr><td>칸마다 온도</td><td>3개: 1차 T1, 벽 Tw, 2차 T2</td><td>2개: 소듐 Tf, 배관 Ts</td></tr>
+      <tr><td>열이 가는 곳</td><td>1차 → 벽 → 2차</td><td>소듐 → 배관 → 저온풀</td></tr>
+      <tr><td>흐름</td><td>대향류 (서로 반대)</td><td>한 방향</td></tr>
+      <tr><td>푸는 방법</td><td>240개 식을 띠행렬로 한꺼번에</td><td>앞 칸부터 2×2 식을 차례로 (도미노)</td></tr>
+      <tr><td>시간적분 / 물성</td><td colspan="2">둘 다 후방 오일러 + 반암시적 계수, SAS4A 소듐·ANL 304SS 함수 공유</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="solve">
+  <h2>푸는 방법 <span class="tag">숫자로 한 칸</span></h2>
+  <div class="grid two">
+    <div class="card">
+      <h3>한 시간 스텝에 하는 일</h3>
+      <ol class="tight" style="font-size:14px">
+        <li>직전 온도로 열전달계수와 물성을 계산해 고정한다 (반암시적)</li>
+        <li>1번 칸: 입구 온도 T_up = 상부 플레넘 출구. 미지수 Tf, Ts 두 개짜리 식을 바로 푼다</li>
+        <li>1번 칸 Tf가 2번 칸의 T_up이 된다. 18번 칸까지 반복</li>
+        <li>18번 칸 Tf = Z-pipe 출구 = <b>IHX 1차 입구</b></li>
+        <li>칸마다 저온풀로 간 열을 모아 <code>Q_to_pool_W</code>로 넘긴다</li>
+      </ol>
+      <p style="font-size:13px;color:var(--sub);margin:10px 0 0">정상상태(t = 0)는 시간 항을 0으로 놓고 같은 식을 몇 번 반복해 맞춘다.</p>
+    </div>
+    <div class="card">
+      <h3>t = 0, 1번 칸 (길이 0.223 m)</h3>
+      <div class="tbl"><table>
+        <tr><th>항목</th><th>값</th></tr>
+        <tr><td>들어오는 소듐 / 저온풀</td><td>452.38 / 353.52 °C</td></tr>
+        <tr><td>이 칸의 열통과 능력 (UA)</td><td>약 176 W/K</td></tr>
+        <tr><td>소듐이 열을 나르는 능력 (ṁ·cp)</td><td>452 × 1270 ≈ 574,000 W/K</td></tr>
+        <tr class="hl"><td>떨어지는 온도 ≈ 176/574,000 × 98.9 K</td><td>0.03 K</td></tr>
+        <tr><td>18칸 다 지나면</td><td>1.58 K, 0.90 MW</td></tr>
+      </table></div>
+      <p style="font-size:13px;color:var(--sub);margin:10px 0 0">유량이 20분의 1로 줄면 ṁ·cp도 20분의 1이라 같은 관에서 훨씬 많이 식는다. 그래서 자연순환 구간에서 Z-pipe가 중요해진다.</p>
+    </div>
+  </div>
+</section>
+
+<section id="ihx">
+  <h2>IHX와 연결</h2>
+  <p class="lead">매 시간 스텝 <code>system.py</code>가 흐름 순서대로 부른다. Z-pipe 출구 온도를 내 IHX의 <code>T1_in</code>으로 넘기는 한 줄이 연결의 전부다.</p>
+  <div class="flow">
+    <div><b>저온풀</b>약 353 °C</div>
+    <div><b>펌프 → 하부 플레넘</b>466 kg/s</div>
+    <div><b>노심</b>+57.29 MW</div>
+    <div><b>상부 플레넘</b>452.38 °C, 덮개 누설 61.5 gpm</div>
+    <div class="me"><b>Z-pipe</b>452.1 kg/s, −0.90 MW → 450.80 °C</div>
+    <div class="ihx"><b>IHX</b>입구 누설 17.6 gpm 뒤 451.1 kg/s, 57.32 MW</div>
+    <div><b>저온풀</b>IHX 출구 + 누설 + Z-pipe가 흘린 0.90 MW</div>
+  </div>
+  <div class="callout ok" style="margin-top:14px">Z-pipe가 흘린 열은 저온풀에 다시 넣는다. 그래서 계통 전체에서 열이 사라지지 않는다. IHX 2차측 조건이 사양서로 고정돼 있어 IHX 입구는 약 450.8 °C로 정해지고, 그 위쪽은 Z-pipe 강하 1.6 K만큼 같이 올라간다. 그래서 저온풀이 353.52 °C로 사양서 351.56 °C보다 2.0 K 높다. 뜨거운 누설 몫이 0.4 K, Z-pipe 몫이 1.6 K다.</div>
+</section>
+
+<section id="input">
+  <h2>입력과 근거</h2>
+  <div class="card tbl"><table class="left">
+    <tr><th>항목</th><th>값</th><th>근거</th></tr>
+    <tr><td>형상</td><td>직선 0.446/1.182/2.737/1.572/1.712 m, 곡관 90/135/135/69°, R 0.533 m, 전체 11.652 m</td><td>사양서 §5.2.6, pp.119–121</td></tr>
+    <tr><td>높이</td><td>입구 1.182 m → 출구 4.908 m (오름 3.726 m)</td><td>§5.2.6 p.119</td></tr>
+    <tr><td>이중관</td><td>내관 14" Sch10 (유동면적 0.09235 m²), 외관 18" Sch10, 사이 정체 소듐 4.4 cm</td><td>§5.2.6 p.119, ASME B36.10</td></tr>
+    <tr><td>안쪽 열전달</td><td>Seban-Shimazaki, Nu = 5 + 0.025 Pe<sup>0.8</sup></td><td>IHX 튜브측과 같은 식</td></tr>
+    <tr><td>정체 소듐 층</td><td>순수 전도 (대류 무시 = 열손실 작게)</td><td>민감도에서 ×3까지 확인</td></tr>
+    <tr><td>바깥 열전달</td><td>수평 원관 자연대류, Churchill-Chu (1975)</td><td>모든 Pr 적용</td></tr>
+    <tr><td>마찰 / 국부손실</td><td>Filonenko, 곡관 Idelchik, 플레넘 출구 K 0.5</td><td>정격 Re ≈ 7×10⁶</td></tr>
+    <tr><td>유량</td><td>노심 출구 8,500 − 덮개 누설 61.5 = 8,438.5 gpm (452.1 kg/s)</td><td>§5.3.1, 표 5.3.1.1</td></tr>
+    <tr><td>보조 EM 펌프</td><td>S4 구간 바깥, 관 안 형상 같음. SHRT-17은 꺼짐</td><td>p.30, p.119</td></tr>
+  </table></div>
+  <div class="callout" style="margin-top:14px"><b>높이 판단.</b> 사양서는 마지막 구간을 "69° below"라고 쓰지만, 내려간다면 S4가 6.85 m로 탱크 덮개(5.827 m)보다 높아진다. 69°와 1.712 m는 평면도(그림 5.2.6.2)의 수평 꺾임으로 보고, B2–S3–B3에서만 오르게 했다. 공칭 각도로 계산한 오름 3.761 m를 사양서 3.726 m에 맞춰 0.9 % 줄였다. 4.908 m(Z-pipe 끝)와 4.939 m(IHX 입구 창, §5.2.7)는 다른 지점이다.</div>
+</section>
+
+<section id="check">
+  <h2>코드 검산 <span class="tag">Verification</span></h2>
+  <p class="lead"><code>python -m components.zpipe.zpipe</code> 실행 결과. 14개 항목 모두 통과.</p>
+  <div class="card tbl"><table>
+    <tr><th>검산 항목</th><th>결과</th><th>판정</th></tr>
+    <tr><td>9 / 18 / 36칸 길이 합</td><td>11.652000 m</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>출구 높이, 높이 단조 증가, 유동면적</td><td>4.9080 m, 내려가는 곳 없음, 0.09235 m²</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>정상상태 vs 해석해 T<sub>pool</sub> + ΔT·exp(−UA/ṁcp)</td><td>차이 +0.0010 K</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>정상상태 열수지 ṁ·cp·ΔT = Q</td><td>1 W 이내</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>열통과율 상한 (ANL: 벽 하나만으로 약 2,900 W/m²K)</td><td>735 W/m²K</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>과도 에너지 보존 (입구 +40 K 계단, 유량 452 → 30 kg/s)</td><td>잔차 최대 8.4×10⁻⁷ W</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>단열 극한 / 저온풀 = 소듐 온도</td><td>강하 0, 변화 0</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>중력항 = ρ·g·3.726 m</td><td>1 % 이내 (30.84 kPa)</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>역류 입력</td><td>ValueError로 막음</td><td><span class="badge b-ok">통과</span></td></tr>
+  </table></div>
+  <div class="card" style="margin-top:14px">
+    <h3>수력 (정격 452 kg/s)</h3>
+    <div class="tbl"><table>
+      <tr><th>마찰</th><th>곡관 + 입구</th><th>중력 (오름)</th><th>L/A</th></tr>
+      <tr><td style="text-align:right">4.16 kPa</td><td>17.37 kPa</td><td>30.84 kPa</td><td>126.2 m⁻¹</td></tr>
+    </table></div>
+    <p style="font-size:13px;color:var(--sub);margin:10px 0 0">루프 운동량 부품이 이 값들(<code>hydraulics()</code>)을 받아 유량을 계산한다. EM 펌프 양정은 펌프 부품이 S4 구간에 더한다.</p>
+  </div>
+</section>
+
+<section id="transient">
+  <h2>SHRT-17 결합 계산 <span class="tag">0–900 s</span></h2>
+  <p class="lead">계통 전체(<code>system.py</code>)에 끼워 돌린 결과. 노심, 플레넘, 유량은 아직 임시 모델이라 <b>예측이 아니라 연결과 거동 확인</b>이다.</p>
+  <figure class="card"><img src="도면/zpipe_shrt17_transient.svg" alt="SHRT-17 Z-pipe 입구 출구 온도와 온도차"><figcaption>왼쪽: Z-pipe 입구와 출구 온도. 출구가 입구를 늦게, 조금 낮게 따라간다. 오른쪽: 출구 − 입구 온도차를 세 가지 경우로 비교했다(200 s 이후). 단열이면 약 +1 K(늦게 식는 효과만), 기준은 약 −6 K, 유량을 실측 수준으로 낮추면 약 −15 K.</figcaption></figure>
+  <div class="callout" style="margin-top:14px">0~100 s에 보이는 수십 K 차이는 열손실이 아니라 <b>이동 지연</b>이다. 상부 플레넘 출구 온도가 빠르게 변하는 동안 Z-pipe 출구는 수 초에서 수십 초 늦게 따라간다. 900 s에는 유량이 20 kg/s라 체류시간이 약 45초다.</div>
+</section>
+
+<section id="sens">
+  <h2>민감도 <span class="tag">격자, 열전달, 유량</span></h2>
+  <p class="lead"><code>python components/zpipe/스크립트/zpipe_sensitivity.py</code>. 값은 IHX 1차 입구 − Z-pipe 입구 [K].</p>
+  <div class="card tbl"><table>
+    <tr><th>케이스</th><th>0 s</th><th>300 s</th><th>600 s</th><th>900 s</th><th>열손실 t=0</th></tr>
+    <tr class="hl"><td>기준 (18칸)</td><td>−1.58</td><td>−6.58</td><td>−6.59</td><td>−5.51</td><td>0.90 MW</td></tr>
+    <tr><td>9칸</td><td>−1.58</td><td>−6.50</td><td>−6.53</td><td>−5.47</td><td>0.90</td></tr>
+    <tr><td>36칸</td><td>−1.58</td><td>−6.62</td><td>−6.62</td><td>−5.54</td><td>0.90</td></tr>
+    <tr><td>단열 (예전 모델)</td><td>0.00</td><td>+2.47</td><td>+0.75</td><td>+0.75</td><td>0</td></tr>
+    <tr><td>구조물 열용량 없음</td><td>−1.58</td><td>−7.47</td><td>−6.85</td><td>−5.71</td><td>0.90</td></tr>
+    <tr><td>정체 소듐 대류 ×3</td><td>−2.15</td><td>−8.89</td><td>−8.21</td><td>−6.87</td><td>1.23</td></tr>
+    <tr><td>바깥 h 500 W/m²K</td><td>−0.81</td><td>−0.87</td><td>−3.27</td><td>−2.87</td><td>0.47</td></tr>
+    <tr><td>바깥 h 10,000 W/m²K</td><td>−1.76</td><td>−7.94</td><td>−7.57</td><td>−6.38</td><td>1.00</td></tr>
+    <tr><td><b>유량 실측 수준 (약 12 kg/s)</b></td><td>−1.58</td><td><b>−17.69</b></td><td><b>−17.63</b></td><td><b>−14.99</b></td><td>0.90</td></tr>
+  </table></div>
+  <div class="grid two" style="margin-top:14px">
+    <div class="callout ok"><b>격자:</b> 18칸과 36칸이 300 s 이후 0.1 K 이내다. 18칸을 기본으로 쓴다. <b>열전달 입력:</b> 넓게 흔들어도 후반 −3 ~ −9 K 범위다.</div>
+    <div class="callout"><b>유량이 가장 크다:</b> 펌프 #2 실측(약 6 kg/s, 두 대면 약 12)으로 낮추면 온도차가 약 3배다. Z-pipe 정확도는 결국 루프 운동량이 주는 유량에 달려 있다.</div>
+  </div>
+</section>
+
+<section id="data">
+  <h2>실측과 어떻게 비교하나 <span class="tag">Validation</span></h2>
+  <p class="lead">NURETH-16 Phase 2 논문 두 편(Briggs et al. 2015, Sumner &amp; Moisseytsev 2015)에서 확인한 사실이다.</p>
+  <div class="grid two">
+    <div class="card">
+      <h3>바로 비교할 수 없는 것</h3>
+      <ul class="tight" style="font-size:14px">
+        <li><b>SHRT-17 Z-pipe 입구:</b> 진짜 측정값이 없다. 그렇게 표시된 신호는 노심 출구 열전대 여러 개를 합친 값이었다</li>
+        <li><b>IHX 입구 열전대:</b> IHX 안쪽 튜브 겉면에 붙어 있어 평균 온도가 아니다. 19개 참가 기관 모두 못 맞췄다</li>
+        <li>측정대로라면 Z-pipe가 9.4 K, 약 5 MW를 잃어야 하는데, ANL은 이중관 구조로 불가능하다고 판단했다</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>대신 보여주는 신뢰성</h3>
+      <ul class="tight" style="font-size:14px">
+        <li>해석해, 에너지 보존, 극한, 격자 수렴 (검산 14항목)</li>
+        <li>열손실 0.9 MW, 1.6 K: ANL의 물리적 상한 판단과 일치</li>
+        <li>Phase 2 교훈 "Z-pipe와 저온풀 사이 열전달을 반드시 모델링"을 반영</li>
+        <li>계통 검증은 펌프 #2 유량, 입구 플레넘 온도, IHX 2차 출구 온도로 한다</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="nodes">
+  <h2>18칸 노드표</h2>
+  <p class="lead">위치는 중심선 거리, 높이는 노심 바닥 기준, 온도는 SHRT-17 t = 0. ★는 보조 EM 펌프 구간. 9칸과 36칸 표는 <code>노드표/</code>에 있다.</p>
+  <div class="card tbl"><table>
+    <tr><th>칸</th><th>구간</th><th>종류</th><th>s [m]</th><th>길이 [m]</th><th>높이 [m]</th><th>경사 [°]</th><th>체적 [m³]</th><th>소듐 [°C]</th><th>배관 [°C]</th></tr>
+        <tr><td>1</td><td>S1</td><td>직선</td><td>0.000–0.223</td><td>0.223</td><td>1.182 → 1.182</td><td>0.0</td><td>0.0206</td><td>452.35</td><td>406.4</td></tr>
+        <tr><td>2</td><td>S1</td><td>직선</td><td>0.223–0.446</td><td>0.223</td><td>1.182 → 1.182</td><td>0.0</td><td>0.0206</td><td>452.32</td><td>406.4</td></tr>
+        <tr><td>3</td><td>B1</td><td>곡관</td><td>0.446–0.866</td><td>0.420</td><td>1.182 → 1.182</td><td>0.0</td><td>0.0388</td><td>452.26</td><td>406.4</td></tr>
+        <tr><td>4</td><td>B1</td><td>곡관</td><td>0.866–1.286</td><td>0.420</td><td>1.182 → 1.182</td><td>0.0</td><td>0.0388</td><td>452.20</td><td>406.4</td></tr>
+        <tr><td>5</td><td>S2</td><td>직선</td><td>1.286–1.877</td><td>0.591</td><td>1.182 → 1.182</td><td>0.0</td><td>0.0546</td><td>452.12</td><td>406.3</td></tr>
+        <tr><td>6</td><td>S2</td><td>직선</td><td>1.877–2.468</td><td>0.591</td><td>1.182 → 1.182</td><td>0.0</td><td>0.0546</td><td>452.04</td><td>406.3</td></tr>
+        <tr><td>7</td><td>B2</td><td>곡관</td><td>2.468–3.098</td><td>0.630</td><td>1.182 → 1.509</td><td>31.3</td><td>0.0582</td><td>451.96</td><td>406.2</td></tr>
+        <tr><td>8</td><td>B2</td><td>곡관</td><td>3.098–3.728</td><td>0.630</td><td>1.509 → 2.086</td><td>66.4</td><td>0.0582</td><td>451.87</td><td>406.2</td></tr>
+        <tr><td>9</td><td>S3</td><td>직선</td><td>3.728–5.096</td><td>1.369</td><td>2.086 → 3.045</td><td>44.5</td><td>0.1264</td><td>451.69</td><td>406.1</td></tr>
+        <tr><td>10</td><td>S3</td><td>직선</td><td>5.096–6.465</td><td>1.369</td><td>3.045 → 4.004</td><td>44.5</td><td>0.1264</td><td>451.50</td><td>406.0</td></tr>
+        <tr><td>11</td><td>B3</td><td>곡관</td><td>6.465–7.094</td><td>0.630</td><td>4.004 → 4.581</td><td>66.4</td><td>0.0582</td><td>451.42</td><td>406.0</td></tr>
+        <tr><td>12</td><td>B3</td><td>곡관</td><td>7.094–7.724</td><td>0.630</td><td>4.581 → 4.908</td><td>31.3</td><td>0.0582</td><td>451.33</td><td>405.9</td></tr>
+        <tr><td>13</td><td>S4 ★</td><td>직선</td><td>7.724–8.510</td><td>0.786</td><td>4.908 → 4.908</td><td>0.0</td><td>0.0726</td><td>451.22</td><td>405.9</td></tr>
+        <tr><td>14</td><td>S4 ★</td><td>직선</td><td>8.510–9.296</td><td>0.786</td><td>4.908 → 4.908</td><td>0.0</td><td>0.0726</td><td>451.12</td><td>405.8</td></tr>
+        <tr><td>15</td><td>B4</td><td>곡관</td><td>9.296–9.618</td><td>0.322</td><td>4.908 → 4.908</td><td>0.0</td><td>0.0297</td><td>451.07</td><td>405.8</td></tr>
+        <tr><td>16</td><td>B4</td><td>곡관</td><td>9.618–9.940</td><td>0.322</td><td>4.908 → 4.908</td><td>0.0</td><td>0.0297</td><td>451.03</td><td>405.8</td></tr>
+        <tr><td>17</td><td>S5</td><td>직선</td><td>9.940–10.796</td><td>0.856</td><td>4.908 → 4.908</td><td>0.0</td><td>0.0790</td><td>450.92</td><td>405.7</td></tr>
+        <tr><td>18</td><td>S5</td><td>직선</td><td>10.796–11.652</td><td>0.856</td><td>4.908 → 4.908</td><td>0.0</td><td>0.0790</td><td>450.80</td><td>405.6</td></tr>
+  </table></div>
+</section>
+
+<section id="next">
+  <h2>남은 일</h2>
+  <div class="card">
+    <ul class="tight">
+      <li><b>루프 운동량:</b> <code>hydraulics()</code>의 L/A, 손실, 중력을 받아 유량을 계산 (가장 큰 영향 인자)</li>
+      <li><b>EM 펌프:</b> 펌프 부품의 양정을 S4 구간에 더하기 (SHRT-45R)</li>
+      <li><b>상부 플레넘:</b> 완전 혼합 대신 지연과 벽 열전달 (Phase 2 교훈)</li>
+      <li><b>역류:</b> 지금은 막아둠. SHRT-17과 45R에서는 유량이 계속 양수</li>
+    </ul>
+    <p style="font-size:13px;color:var(--sub);margin:12px 0 0">파일: <code>zpipe.py</code> (모델, 검산), <code>README.md</code> (상세 근거), <code>노드표/</code>, <code>스크립트/zpipe_sensitivity.py</code>, <code>스크립트/make_zpipe_figures.py</code>, <code>도면/</code>. IHX 페이지: <code>components/ihx/09_결과정리.html</code></p>
+  </div>
+</section>
+
+</main>
+
+<footer>기준 자료: ANL-ARC-226 Rev.1 (2012), NURETH-16 Phase 2 논문 (2015). 수치는 2026-12-10 스크립트 실행 결과.</footer>
+</body>
+</html>
