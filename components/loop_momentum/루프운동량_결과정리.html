@@ -83,7 +83,7 @@
   <div class="wrap">
     <div class="eyebrow">SMR 안전해석 팀프로젝트 / 루프 운동량 파트</div>
     <h1>EBR-II 1차 루프 운동량(유량 계산) 결과 정리</h1>
-    <p>1차 유량을 정해주지 않고 계산한다. 펌프 두 대의 수두, 노심·Z-pipe·IHX의 손실, 온도로 생기는 부력이 매 순간 맞도록 유량이 정해진다. SHRT-17 후반 자연순환 유량은 펌프 #2 실측과 0.5 kg/s 이내다.</p>
+    <p>1차 유량을 정해주지 않고 계산한다. 펌프 두 대의 수두, 노심·Z-pipe·IHX의 손실, 온도로 생기는 부력이 매 순간 맞도록 유량이 정해진다. SHRT-17 펌프 #2 실측과 60~900 s RMSE 1.11 kg/s (예전 임시 모델 5.66).</p>
   </div>
 </header>
 
@@ -106,8 +106,8 @@
   <p class="lead">"펌프가 미는 힘 + 뜨거운 소듐이 뜨는 힘 = 배관이 막는 힘"을 매 순간 풀어서 1차 유량을 구한다. 예전에는 유량을 "초기 유량 × 회전수 비"로 정해줬고, 이제는 계산한다.</p>
   <div class="grid kpis">
     <div class="card kpi"><div class="label">t = 0 유량</div><div class="value">466.0 <small>kg/s</small></div><div class="note">펌프 #1 233.2 + #2 232.8</div></div>
-    <div class="card kpi"><div class="label">자연순환 유량 (400~900 s)</div><div class="value">약 12.5 <small>kg/s</small></div><div class="note">정격의 2.7 %. 부력 약 0.7 kPa가 민다</div></div>
-    <div class="card kpi"><div class="label">펌프 #2 실측 비교</div><div class="value">0.47 <small>kg/s</small></div><div class="note">400~900 s RMSE. 예전 모델은 4.6</div></div>
+    <div class="card kpi"><div class="label">자연순환 유량 (400~900 s)</div><div class="value">약 13 <small>kg/s</small></div><div class="note">정격의 약 3 %. 부력 약 0.7~0.8 kPa가 민다</div></div>
+    <div class="card kpi"><div class="label">펌프 #2 실측 비교</div><div class="value">1.11 <small>kg/s</small></div><div class="note">60~900 s RMSE. 플레넘 체적 전 1.85, 예전 임시 모델 5.66</div></div>
     <div class="card kpi"><div class="label">검산</div><div class="value">11 / 11</div><div class="note">압력 균형, 정상상태 유지, Newton = 이분법 등</div></div>
   </div>
 </section>
@@ -146,7 +146,7 @@
     <tr><td>Z-pipe 손실</td><td>Filonenko 마찰 + 곡관 Idelchik + 입구 K 0.5</td><td>Z-pipe 페이지</td></tr>
     <tr><td>IHX 1차측 손실</td><td>층류 64/Re, 난류 Blasius, 사이 선형</td><td>IHX 페이지</td></tr>
     <tr><td>나머지 손실</td><td>R_rest · m |m|, R_rest = 1.0462 Pa/(kg/s)²</td><td>t = 0 보정 (아래)</td></tr>
-    <tr class="hl"><td>부력 B</td><td>Σ 뜨거운 구간 (ρ_pool g Δz − Σ ρ(T_j) g Δz_j): 노심 가열부, 상부 플레넘, Z-pipe, IHX</td><td>각 부품의 노드 온도</td></tr>
+    <tr class="hl"><td>부력 B</td><td>Σ 뜨거운 구간 (ρ_흡입 g Δz − Σ ρ(T_j) g Δz_j): 노심 가열부, 집합체 위 기둥, Z-pipe, IHX. 성층 저온풀이면 IHX 출구(2.34 m) → 펌프 흡입(3.694 m) 풀 기둥의 밀도 차이 − Σ (ρ_층 − ρ_흡입) g Δz 를 더함</td><td>각 부품의 노드 온도</td></tr>
     <tr><td>EM 펌프 ΔP_EM</td><td>1.72 kPa × (I / 9000 A)</td><td>사양서 p.30</td></tr>
     <tr><td>관성 L/A</td><td>펌프 배관 116, 노심 17.7, Z-pipe 126.2, IHX 4.0 m⁻¹</td><td>형상</td></tr>
     <tr><td>시간적분</td><td>후방 오일러. 손실과 수두는 새 유량, 부력과 Z-pipe/IHX 손실계수는 직전 온도 (Picard 최대 3회)</td><td>무조건 안정</td></tr>
@@ -178,34 +178,36 @@
   <div class="card tbl"><table>
     <tr><th>시간</th><th>유량 [kg/s]</th><th>펌프 #1 수두 [kPa]</th><th>플레넘 [kPa]</th><th>노심 손실 [kPa]</th><th>부력 [kPa]</th><th>무슨 일</th></tr>
     <tr><td>0 s</td><td>466.0</td><td>299.9</td><td>270.9</td><td>23.1</td><td>0.67</td><td style="text-align:left">정상운전, 펌프가 전부 민다</td></tr>
-    <tr><td>10 s</td><td>173.6</td><td>40.6</td><td>36.1</td><td>4.3</td><td>−0.05</td><td style="text-align:left">회전수 감소, 노심 스크램으로 뜨거운 다리가 잠깐 식음</td></tr>
-    <tr><td>30 s</td><td>49.8</td><td>2.7</td><td>2.6</td><td>0.58</td><td>0.20</td><td style="text-align:left">펌프와 부력이 비슷해짐</td></tr>
-    <tr><td>45 s</td><td>17.1</td><td>0.0</td><td>0.0</td><td>0.13</td><td>0.49</td><td style="text-align:left">#1 정지(42 s), 부력이 주인공</td></tr>
-    <tr class="hl"><td>60 s</td><td>12.0</td><td>−0.40</td><td>−0.42</td><td>0.08</td><td>0.69</td><td style="text-align:left">두 펌프 정지, 자연순환</td></tr>
-    <tr><td>300 s</td><td>11.9</td><td>−0.40</td><td>−0.42</td><td>0.08</td><td>0.66</td><td style="text-align:left">자연순환 유지</td></tr>
-    <tr><td>900 s</td><td>12.4</td><td>−0.41</td><td>−0.44</td><td>0.09</td><td>0.70</td><td style="text-align:left">자연순환 유지</td></tr>
+    <tr><td>10 s</td><td>173.8</td><td>40.5</td><td>36.1</td><td>4.3</td><td>0.06</td><td style="text-align:left">회전수 감소, 스크램으로 노심 출구가 식어 부력이 거의 사라짐</td></tr>
+    <tr><td>30 s</td><td>48.9</td><td>2.8</td><td>2.6</td><td>0.56</td><td>0.03</td><td style="text-align:left">펌프 수두가 거의 다 빠졌는데 부력은 아직 작음</td></tr>
+    <tr><td>45 s</td><td>14.0</td><td>0.02</td><td>0.03</td><td>0.10</td><td>0.27</td><td style="text-align:left">#1 정지(42 s), 부력이 주인공이 됨</td></tr>
+    <tr><td>60 s</td><td>8.6</td><td>−0.29</td><td>−0.30</td><td>0.05</td><td>0.43</td><td style="text-align:left">두 펌프 정지, 자연순환 시작</td></tr>
+    <tr class="hl"><td>100 s</td><td>8.1</td><td>−0.27</td><td>−0.28</td><td>0.05</td><td>0.40</td><td style="text-align:left">가장 낮은 유량. 뜨거운 소듐이 상부 플레넘에 머물러 Z-pipe가 아직 덜 데워짐</td></tr>
+    <tr><td>300 s</td><td>13.6</td><td>−0.46</td><td>−0.48</td><td>0.10</td><td>0.81</td><td style="text-align:left">Z-pipe가 데워져 부력 최대 근처</td></tr>
+    <tr><td>900 s</td><td>12.6</td><td>−0.42</td><td>−0.44</td><td>0.09</td><td>0.72</td><td style="text-align:left">자연순환 유지</td></tr>
   </table>
-  <p style="font-size:13px;color:var(--sub);margin:10px 0 0">60 s 이후 펌프 수두와 플레넘 압력이 음수다. 멈춘 펌프는 흐름을 막는 저항이고, 부력이 소듐을 펌프를 거꾸로 "빨아당기며" 돌린다. 노심 Re는 정격 24,500에서 자연순환 약 620으로 떨어져 층류 마찰이 된다.</p></div>
-  <figure class="card" style="margin-top:14px"><img src="도면/loop_forces_shrt17.svg" alt="부력과 펌프별 유량"><figcaption>왼쪽: 부력과 구간별 몫. 처음에는 Z-pipe(오름 3.7 m)가 대부분이고, IHX(내려가는 다리)는 처음에 음수다가 IHX 1차측이 식으면서 양수가 된다. 오른쪽: 펌프별 유량. 펌프 #1이 먼저 멈춘 42 s에 펌프 #2가 #1 쪽으로 최대 2.9 kg/s 역류시킨다. 펌프를 따로 모델링해야 보이는 현상이다.</figcaption></figure>
+  <p style="font-size:13px;color:var(--sub);margin:10px 0 0">60 s 이후 펌프 수두와 플레넘 압력이 음수다. 멈춘 펌프는 흐름을 막는 저항이고, 부력이 소듐을 펌프를 거꾸로 "빨아당기며" 돌린다. 노심 Re는 정격 24,500에서 자연순환 450~690으로 떨어져 층류 마찰이 된다.</p></div>
+  <figure class="card" style="margin-top:14px"><img src="도면/loop_forces_shrt17.svg" alt="부력과 펌프별 유량"><figcaption>왼쪽: 부력과 구간별 몫. 처음에는 Z-pipe(오름 3.7 m)가 대부분이고, IHX(내려가는 다리)는 처음에 음수다가 IHX 1차측이 식으면서 양수가 된다. 상부 플레넘이 열을 늦게 넘겨 Z-pipe 몫은 300 s 무렵 최대다. 오른쪽: 펌프별 유량. 펌프 #1이 먼저 멈춘 42 s에 펌프 #2가 #1 쪽으로 최대 5.4 kg/s 역류시킨다. 펌프를 따로 모델링해야 보이는 현상이다.</figcaption></figure>
 </section>
 
 <section id="data">
   <h2>실측 비교 <span class="tag">SHRT-17 펌프 #2 유량</span></h2>
   <p class="lead">실측: Sumner &amp; Moisseytsev (NURETH-16, 2015) Fig. 3/4를 눈으로 읽은 값(<code>실측/SHRT17_pump2_flow_판독.csv</code>, ±0.3 kg/s). ANL이 Phase 2에서 검증 기준으로 쓴 값이다(Z-pipe 입구, IHX 입구 온도 측정은 믿을 수 없다고 판정).</p>
-  <figure class="card"><img src="도면/loop_shrt17_pump2.svg" alt="펌프 2 유량 실측 비교"><figcaption>왼쪽: 펌프 총유량 0~100 s, 계산과 예전 임시 모델은 처음 40 s 동안 거의 같다. 오른쪽: 펌프 #2 유량 0~900 s. 실측(점), 기준 계산(빨강), 나머지 손실 저유량 층류형(청록), 예전 임시 모델(회색, 10.5 kg/s 고정).</figcaption></figure>
+  <figure class="card"><img src="도면/loop_shrt17_pump2.svg" alt="펌프 2 유량 실측 비교"><figcaption>왼쪽: 펌프 총유량 0~100 s, 계산과 예전 임시 모델은 처음 40 s 동안 거의 같다. 오른쪽: 펌프 #2 유량 0~900 s. 실측(점), 기준 계산(빨강), 나머지 손실 저유량 층류형(청록), 예전 임시 모델(회색, 10.5 kg/s 고정). 플레넘 체적 전후 비교는 상부 플레넘 페이지.</figcaption></figure>
   <div class="card tbl" style="margin-top:14px"><table>
     <tr><th>케이스</th><th>60 s</th><th>100 s</th><th>200 s</th><th>400 s</th><th>600 s</th><th>900 s</th><th>RMSE 60~900</th><th>RMSE 400~900</th></tr>
     <tr><td>실측</td><td>3.5</td><td>3.4</td><td>4.0</td><td>5.8</td><td>6.0</td><td>5.6</td><td></td><td></td></tr>
-    <tr class="hl"><td>기준</td><td>6.05</td><td>7.17</td><td>5.98</td><td>6.26</td><td>6.46</td><td>6.21</td><td>1.85</td><td>0.47</td></tr>
-    <tr><td>시간간격 절반</td><td>6.05</td><td>7.17</td><td>5.98</td><td>6.26</td><td>6.46</td><td>6.21</td><td>1.85</td><td>0.47</td></tr>
-    <tr><td>수두 경계 섞기 ±20 % / 없음</td><td>6.05</td><td>7.17</td><td>5.98</td><td>6.26</td><td>6.46</td><td>6.21</td><td>1.85</td><td>0.47</td></tr>
-    <tr><td>잠긴 회전자 K +3.6 (ANL)</td><td>6.04</td><td>7.17</td><td>5.98</td><td>6.26</td><td>6.46</td><td>6.21</td><td>1.84</td><td>0.47</td></tr>
-    <tr><td>나머지 손실 저유량 층류형</td><td>5.35</td><td>6.85</td><td>5.52</td><td>5.83</td><td>5.88</td><td>5.58</td><td>1.49</td><td>0.11</td></tr>
-    <tr><td>예전 임시 모델</td><td>10.49</td><td>10.49</td><td>10.49</td><td>10.49</td><td>10.49</td><td>10.49</td><td>5.66</td><td>4.60</td></tr>
+    <tr class="hl"><td>기준 (상부/하부 플레넘, 성층 풀)</td><td>4.32</td><td>4.06</td><td>5.20</td><td>7.14</td><td>6.73</td><td>6.34</td><td>1.11</td><td>0.88</td></tr>
+    <tr><td>시간간격 절반</td><td>4.31</td><td>4.05</td><td>5.20</td><td>7.14</td><td>6.73</td><td>6.34</td><td>1.11</td><td>0.88</td></tr>
+    <tr><td>수두 경계 섞기 ±20 % / 없음</td><td>4.32</td><td>4.06</td><td>5.20</td><td>7.14</td><td>6.73</td><td>6.34</td><td>1.11</td><td>0.88</td></tr>
+    <tr><td>잠긴 회전자 K +3.6 (ANL)</td><td>4.31</td><td>4.06</td><td>5.19</td><td>7.13</td><td>6.73</td><td>6.33</td><td>1.11</td><td>0.88</td></tr>
+    <tr><td>나머지 손실 저유량 층류형</td><td>3.82</td><td>3.55</td><td>4.42</td><td>6.86</td><td>6.15</td><td>5.71</td><td>0.70</td><td>0.50</td></tr>
+    <tr><td>플레넘 체적 없음, 혼합 풀 (이전 기준)</td><td>6.05</td><td>7.17</td><td>5.98</td><td>6.26</td><td>6.46</td><td>6.21</td><td>1.85</td><td>0.47</td></tr>
+    <tr><td>예전 임시 모델 (회전수 비례)</td><td>10.49</td><td>10.49</td><td>10.49</td><td>10.49</td><td>10.49</td><td>10.49</td><td>5.66</td><td>4.60</td></tr>
   </table></div>
   <div class="grid two" style="margin-top:14px">
-    <div class="callout ok"><b>후반(400~900 s)은 맞다.</b> 자연순환 유량이 실측과 0.5 kg/s 이내다. 부력과 저유량 손실(노심 층류 마찰)의 균형이 맞다는 뜻이다. 보정 없이 나온 예측이다.</div>
-    <div class="callout"><b>60~300 s는 크게 나온다.</b> 실측은 3.3~5 kg/s로 천천히 오르는데, 계산은 50 s에 바로 6~7 kg/s다. 원인은 유량 식보다 온도 쪽으로 본다. 노심에 열용량이 없고 상부 플레넘이 즉시 혼합이라 뜨거운 다리가 너무 빨리 데워져 부력이 일찍 생긴다. ANL Phase 1도 같은 구간을 50 % 과대평가했다.</div>
+    <div class="callout ok"><b>60~200 s가 좋아졌다.</b> 상부 플레넘 체적(2.67 m³)을 넣자 60~100 s 유량이 6~7에서 4.1~4.3 kg/s로 내려왔다(실측 3.4~3.5). 체적 없이 노심 출구의 뜨거운 소듐이 바로 Z-pipe로 가서 부력이 너무 일찍 생기던 것이 원인이었다(ANL과 같은 진단). 노심 위 온도도 실측 "core outlet"과 RMSE 10.5 K로 맞는다(상부 플레넘 페이지).</div>
+    <div class="callout"><b>400 s 무렵은 크게 나온다.</b> 계산 7.1 kg/s, 실측 5.8 kg/s. 상부 플레넘에 모였던 열이 Z-pipe로 다 넘어간 시점이라 부력이 가장 크다. 남은 원인 후보는 노심 열용량 없음(노심 출구가 54 s에 568 °C까지 튐), 상부 플레넘 열성층 없음이다. 900 s에는 6.3 vs 5.6 kg/s.</div>
   </div>
 </section>
 
@@ -222,7 +224,7 @@
     <tr><td>보정값 범위</td><td>R_rest &gt; 0, #2 배율 5 % 이내</td><td><span class="badge b-ok">통과</span></td></tr>
     <tr><td>시간 고정 40스텝 (정상상태 유지)</td><td>466.0260 kg/s 그대로</td><td><span class="badge b-ok">통과</span></td></tr>
     <tr><td>Newton = 이분법 (6.5, 45, 300 s)</td><td>차이 10⁻³ kg/s 이내</td><td><span class="badge b-ok">통과</span></td></tr>
-    <tr><td>자연순환 정상해 (펌프 정지, 온도 고정)</td><td>11.880 kg/s에서 부력 664.6 Pa = 손실 664.6 Pa</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>자연순환 정상해 (펌프 정지, 온도 고정)</td><td>13.638 kg/s에서 부력 805.8 Pa = 손실 805.8 Pa</td><td><span class="badge b-ok">통과</span></td></tr>
   </table></div>
 </section>
 
@@ -230,8 +232,8 @@
   <h2>한계와 남은 일</h2>
   <div class="card"><ul class="tight">
     <li><b>노심 손실은 임시값.</b> 구동 집합체 127개, 고압 플레넘 몫 85 %, 봉다발 길이 0.61 m는 가정이다. 노심 팀원 코드가 오면 <code>Core.hydraulics()</code>만 바꾸면 된다.</li>
-    <li><b>60~300 s 과대평가</b>는 노심 열용량, 상부 플레넘 혼합 모델이 들어오면 다시 본다.</li>
-    <li>나머지 손실을 저유량에서 층류형으로 바꾸면 후반 RMSE 0.11로 더 맞지만 근거가 약해 기본으로 쓰지 않는다.</li>
+    <li><b>400 s 무렵 과대평가</b>는 노심 열용량(노심 팀원)과 상부 플레넘 열성층이 들어오면 다시 본다. 상부 플레넘 체적은 이미 넣었다(60~200 s 개선).</li>
+    <li>나머지 손실을 저유량에서 층류형으로 바꾸면 RMSE 0.70 / 0.50으로 더 맞지만 근거가 약해 기본으로 쓰지 않는다.</li>
     <li>SHRT-45R(EM 펌프 전류, 2차측 유량 변화)에도 같은 모델을 돌려볼 예정.</li>
   </ul></div>
   <div class="card tbl" style="margin-top:14px"><table class="left">
@@ -244,6 +246,6 @@
 </section>
 
 </main>
-<footer>기준 자료: ANL-ARC-226 Rev.1 (2012), Sumner &amp; Moisseytsev (NURETH-16, 2015). 2026-12-10 작성.</footer>
+<footer>기준 자료: ANL-ARC-226 Rev.1 (2012), Sumner &amp; Moisseytsev (NURETH-16, 2015). 2026-12-10 작성, 같은 날 상부/하부 플레넘과 성층 저온풀을 넣고 다시 계산.</footer>
 </body>
 </html>

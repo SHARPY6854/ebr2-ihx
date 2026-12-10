@@ -170,10 +170,12 @@ class ZPipe:
         self.Tf = [700.0] * self.n
         self.Ts = [700.0] * self.n
         self.Q_to_pool_W = 0.0     # 이번 스텝에 저온풀로 나간 열 (저온풀 에너지식에 넣는다)
+        self.T_ambient_cells = None   # 칸별 바깥(저온풀) 온도. 성층 저온풀이면 system.py가 칸 높이의 온도를 넣는다
+        self.q_cells_W = [0.0] * self.n
         self.last_energy_residual_W = 0.0
 
     # ---- 열저항 (단위 길이당, m K / W) --------------------------------------------------
-    def _resistances_per_m(self, Tf: float, Ts: float, mdot: float) -> Tuple[float, float, float]:
+    def _resistances_per_m(self, Tf: float, Ts: float, mdot: float, Tp: float = None) -> Tuple[float, float, float]:
         """반환: (R1' 소듐->구조물 중심, R2' 구조물 중심->저온풀, h_in)."""
         r_ii, r_io = 0.5 * D_FLOW_M, 0.5 * INNER_OD_M
         r_oi, r_oo = 0.5 * OUTER_OD_M - OUTER_WALL_M, 0.5 * OUTER_OD_M
@@ -183,7 +185,7 @@ class ZPipe:
         R_wall_in = math.log(r_io / r_ii) / (2.0 * math.pi * k_ss304(0.5 * (Tf + Ts)))
         R_ann = math.log(r_oi / r_io) / (2.0 * math.pi * k_na(Ts) * self.ann_k_factor)
         R_wall_out = math.log(r_oo / r_oi) / (2.0 * math.pi * k_ss304(Ts))
-        Tp = self.T_ambient_K
+        Tp = self.T_ambient_K if Tp is None else Tp
         R_inner_part = R_ann / 2.0 + R_wall_out
         if self.h_out_fixed is not None:
             h_out = self.h_out_fixed
@@ -218,9 +220,11 @@ class ZPipe:
         T_up = T_in
         store_W, q_pool_W = 0.0, 0.0
         newf, news = [], []
-        for c, Tf0, Ts0 in zip(self.cells, self.Tf, self.Ts):
+        qc = []
+        for i, (c, Tf0, Ts0) in enumerate(zip(self.cells, self.Tf, self.Ts)):
+            Tp = self.T_ambient_cells[i] if self.T_ambient_cells is not None else self.T_ambient_K
             if self.heat_loss:
-                R1p, R2p, _ = self._resistances_per_m(Tf0, Ts0, mdot)
+                R1p, R2p, _ = self._resistances_per_m(Tf0, Ts0, mdot, Tp)
                 g1, g2 = c.L / R1p, c.L / R2p           # W/K
             else:
                 g1, g2 = 0.0, 0.0
@@ -239,11 +243,13 @@ class ZPipe:
                 Ts = (a11 * b2 - a21 * b1) / det
             store_W += Cf * (Tf - Tf0) + Cs * (Ts - Ts0)
             q_pool_W += g2 * (Ts - Tp)
+            qc.append(g2 * (Ts - Tp))
             newf.append(Tf)
             news.append(Ts)
             T_up = Tf
         self.Tf, self.Ts = newf, news
         self.Q_to_pool_W = q_pool_W
+        self.q_cells_W = qc
         # 에너지 잔차: 저장 + 저온풀로 나간 열 = 들어온 엔탈피 - 나간 엔탈피 (0이어야 함)
         self.last_energy_residual_W = store_W + q_pool_W - mcp * (T_in - newf[-1])
         return newf[-1]
@@ -262,6 +268,13 @@ class ZPipe:
 
     def step(self, dt_s: float, T_in_K: float, mdot_kg_s: float, t_s: float) -> float:
         return self._solve(dt_s, T_in_K, mdot_kg_s)
+
+    def cell_mid_elevations(self) -> List[float]:
+        return [0.5 * (c.z0 + c.z1) for c in self.cells]
+
+    def heat_to_pool_by_height(self) -> List[Tuple[float, float]]:
+        """[(Q_W, z_m), ...] 칸별로 저온풀에 준 열과 그 높이 (성층 저온풀용)."""
+        return list(zip(self.q_cells_W, self.cell_mid_elevations()))
 
     def residence_time_s(self, mdot_kg_s: float) -> float:
         return sum(rho_na(T) * self.A * c.L for c, T in zip(self.cells, self.Tf)) / abs(mdot_kg_s)

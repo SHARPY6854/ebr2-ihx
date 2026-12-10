@@ -106,6 +106,12 @@ class LoopMomentum:
                  "upper_plenum": rp * G * hu["dz_m"] - hu["dp_grav_Pa"],
                  "zpipe": rp * G * dz_z - hz["dp_grav_Pa"],
                  "ihx": rp * G * hi["dz_m"] - hi["dp_grav_Pa"]}
+        pool = self.c.get("cold_pool")
+        if pool is not None and hasattr(pool, "column_excess_head_Pa"):
+            # 성층 저온풀: IHX 출구(2.34 m)에서 펌프 흡입구(3.694 m)까지 풀 안을 지나는 기둥이 흡입 온도와 다르면
+            # 그 차이만큼 부력이 바뀐다 (완전 혼합이면 0)
+            from components.cold_pool.cold_pool import Z_IHX_OUTLET_M, Z_PUMP_SUCTION_M
+            parts["pool"] = -pool.column_excess_head_Pa(Z_IHX_OUTLET_M, Z_PUMP_SUCTION_M, self.T_pool)
         self._lag = {
             "a_z": hz["dp_loss_Pa"] / (m_ref * abs(m_ref)),
             "a_i": hi["dp_loss_Pa"] / (m_ref * abs(m_ref)),

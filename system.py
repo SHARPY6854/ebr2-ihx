@@ -28,7 +28,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from components.cold_pool.cold_pool import ColdPool  # noqa: E402
+from components.cold_pool.cold_pool import Z_IHX_OUTLET_M, Z_LEAK, ColdPool, StratifiedPool  # noqa: E402
 from components.common import FLOW_GPM_SHRT17, f_to_k, flow_fractions, k_to_c  # noqa: E402
 from components.core.core import Core  # noqa: E402
 from components.ihx.ihx_component import IHXComponent  # noqa: E402
@@ -41,28 +41,34 @@ from components.zpipe.zpipe import ZPipe  # noqa: E402
 T_POOL_SPEC_K = f_to_k(664.8)  # 사양서 SHRT-17 노심 입구 351.56 °C (표 3.1.1.1, p.9)
 
 
-def build_components(test: str) -> Dict[str, object]:
+def build_components(test: str, upper_mode: str = "two_zone", upper_wall_h: float = 0.0,
+                     lower_volume_scale: float = 1.0) -> Dict[str, object]:
     """흐름 순서의 부품 목록. 팀원 코드가 오면 여기서 바꿔 끼운다."""
     return {
         "pump": PrimaryPumps(test),
-        "lower_plenum": LowerPlenum(),
+        "lower_plenum": LowerPlenum(volume_scale=lower_volume_scale),
         "core": Core(test),
-        "upper_plenum": UpperPlenum(),
+        "upper_plenum": UpperPlenum(mode=upper_mode, wall_h_W_m2K=upper_wall_h),
         "zpipe": ZPipe(),
         "ihx": IHXComponent(test),
     }
 
 
 class PrimarySystem:
-    def __init__(self, test: str = "SHRT17", flow_model: str = "momentum", **loop_kwargs) -> None:
+    def __init__(self, test: str = "SHRT17", flow_model: str = "momentum", pool_model: str = "stratified",
+                 pool_D_eff: float = 1e-3, upper_mode: str = "two_zone", upper_wall_h: float = 0.0,
+                 lower_volume_scale: float = 1.0, **loop_kwargs) -> None:
         if test != "SHRT17":
             raise NotImplementedError("뼈대는 SHRT-17만 준비됨 (SHRT-45R 위치별 유량표 추가 필요)")
-        self.c = build_components(test)
+        self.c = build_components(test, upper_mode, upper_wall_h, lower_volume_scale)
+        # 저온풀: stratified (층 모델, 기본) / mixed (완전 혼합, 비교용)
+        self.pool = (StratifiedPool(T_POOL_SPEC_K, D_eff_m2_s=pool_D_eff) if pool_model == "stratified"
+                     else ColdPool(T_POOL_SPEC_K))
+        self.c["cold_pool"] = self.pool
         self.frac = flow_fractions(FLOW_GPM_SHRT17)
         # momentum: 펌프 수두 + 손실 + 부력으로 유량 계산 / prescribed: 예전 임시 모델 (회전수 비례)
         self.flow = (LoopMomentum(self.c["pump"], self.c, self.frac, **loop_kwargs)
                      if flow_model == "momentum" else PrescribedFlow(test))
-        self.pool = ColdPool(T_POOL_SPEC_K)
         self.state: Dict[str, float] = {}
 
     def flows(self, m_pump: float) -> Dict[str, float]:
@@ -79,25 +85,29 @@ class PrimarySystem:
         T_lp = run("lower_plenum", T_pump, m["lower_plenum"])
         T_core = run("core", T_lp, m["core_outlet"])
         T_up = run("upper_plenum", T_core, m["core_outlet"])
-        self.c["zpipe"].T_ambient_K = T_pool   # Z-pipe 바깥은 저온풀
+        zp = self.c["zpipe"]
+        zp.T_ambient_K = T_pool   # Z-pipe 바깥은 저온풀 (성층이면 칸 높이의 층 온도)
+        zp.T_ambient_cells = ([self.pool.T_at(z) for z in zp.cell_mid_elevations()]
+                              if (dt > 0.0 and isinstance(self.pool, StratifiedPool)) else None)
         T_z = run("zpipe", T_up, m["ihx_inlet"])
         T_ihx = run("ihx", T_z, m["ihx_outlet"])
 
         ihx_res = self.c["ihx"].last
         self.state = {
-            "T_pool_K": T_pool, "T_core_in_K": T_lp, "T_core_out_K": T_core, "T_zpipe_in_K": T_up,
+            "T_pool_K": T_pool, "T_core_in_K": T_lp, "T_HP_K": self.c["lower_plenum"].T_HP,
+            "T_LP_K": self.c["lower_plenum"].T_LP, "T_upper_A_K": self.c["upper_plenum"].T_A, "T_core_out_K": T_core, "T_zpipe_in_K": T_up,
             "Q_zpipe_loss_W": self.c["zpipe"].Q_to_pool_W,
             "T_zpipe_out_K": T_z, "T_ihx1_out_K": T_ihx,
             "T_ihx2_in_K": float(ihx_res["T2_in_K"]), "T_ihx2_out_K": float(ihx_res["T2_out_K"]),
             "Q_ihx_W": float(ihx_res["Q_W"]), "P_core_W": self.c["core"].last_P_W,
         }
-        # 저온풀로 돌아가는 흐름: IHX 번들 출구 + 누설 4곳 (표 5.3.1.1의 위치별 차이)
+        # 저온풀로 돌아가는 흐름 (유량, 온도, 들어오는 높이): IHX 번들 출구 + 누설 4곳 (표 5.3.1.1의 위치별 차이)
         return [
-            (m["ihx_outlet"], T_ihx),
-            (m["pump_total"] - m["lower_plenum"], T_pump),     # 펌프-플레넘 사이 누설 (차가움)
-            (m["lower_plenum"] - m["core_outlet"], T_lp),      # 노심 우회 누설 (차가움)
-            (m["core_outlet"] - m["ihx_inlet"], T_up),         # 상부 플레넘/Z-pipe 쪽 누설 (뜨거움)
-            (m["ihx_inlet"] - m["ihx_outlet"], T_z),           # IHX 입구 누설, 번들 우회 (뜨거움)
+            (m["ihx_outlet"], T_ihx, Z_IHX_OUTLET_M),
+            (m["pump_total"] - m["lower_plenum"], T_pump, Z_LEAK["pump_to_plenum"]),   # 펌프-플레넘 사이 (차가움)
+            (m["lower_plenum"] - m["core_outlet"], T_lp, Z_LEAK["core_bypass"]),       # 노심 우회 (차가움)
+            (m["core_outlet"] - m["ihx_inlet"], T_up, Z_LEAK["upper_plenum"]),         # 원자로 덮개 (뜨거움)
+            (m["ihx_inlet"] - m["ihx_outlet"], T_z, Z_LEAK["ihx_inlet"]),              # IHX 입구 (뜨거움)
         ]
 
     def init_steady(self, tol_K: float = 1e-6, max_iter: int = 200) -> int:
@@ -109,7 +119,7 @@ class PrimarySystem:
             if abs(T_ret - T_pool) < tol_K:
                 break
             T_pool = T_ret
-        self.pool.T = T_pool
+        self.pool.init_uniform(T_pool)        # t = 0: 저온풀 전체가 같은 온도 (성층 모델도)
         self._march(T_pool, m, 0.0)
         if isinstance(self.flow, LoopMomentum):
             self.flow.calibrate(T_pool, 0.0)     # t = 0 운전점에 펌프 #2 회전수 배율과 나머지 손실 계수를 맞춘다
@@ -122,8 +132,11 @@ class PrimarySystem:
             m_pump = self.flow.pump_flow(t_new)
         m = self.flows(m_pump)
         returns = self._march(self.pool.T, m, t_new, dt)
-        self.pool.step(dt, returns, self.c["zpipe"].Q_to_pool_W)   # Z-pipe 벽으로 빠진 열도 저온풀로
+        self.pool.step(dt, returns, self.c["zpipe"].heat_to_pool_by_height())   # Z-pipe 벽으로 빠진 열도 칸 높이로
         self.state["T_pool_K"] = self.pool.T
+        if isinstance(self.pool, StratifiedPool):
+            self.state["T_pool_top_K"], self.state["T_pool_bottom_K"] = self.pool.Tl[-1], self.pool.Tl[0]
+            self.state["T_pool_mean_K"] = self.pool.mean_T()
         self.state["mdot_pump_kg_s"] = m["pump_total"]
         self.state["mdot_ihx_kg_s"] = m["ihx_outlet"]
         if isinstance(self.flow, LoopMomentum):
@@ -142,9 +155,14 @@ def record(t: float, s: Dict[str, float]) -> Dict[str, float]:
         "P_core_MW": s["P_core_W"] / 1e6,
         "Q_ihx_MW": s["Q_ihx_W"] / 1e6,
         "T_pool_C": k_to_c(s["T_pool_K"]),
+        "T_HP_C": k_to_c(s["T_HP_K"]),
+        "T_LP_C": k_to_c(s["T_LP_K"]),
         "T_core_out_C": k_to_c(s["T_core_out_K"]),
+        "T_upper_A_C": k_to_c(s["T_upper_A_K"]),
         "T_zpipe_in_C": k_to_c(s["T_zpipe_in_K"]),
         "Q_zpipe_loss_MW": s["Q_zpipe_loss_W"] / 1e6,
+        "T_pool_top_C": k_to_c(s.get("T_pool_top_K", s["T_pool_K"])),
+        "T_pool_bottom_C": k_to_c(s.get("T_pool_bottom_K", s["T_pool_K"])),
         "T_ihx1_in_C": k_to_c(s["T_zpipe_out_K"]),
         "T_ihx1_out_C": k_to_c(s["T_ihx1_out_K"]),
         "T_ihx2_in_C": k_to_c(s["T_ihx2_in_K"]),

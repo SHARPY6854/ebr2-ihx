@@ -152,16 +152,16 @@ def transient():
     # 오른쪽: 온도차 세 케이스
     l2, r2 = 540, 880
     sx2 = lambda x: l2 + (r2 - l2) * x / 900     # noqa: E731
-    sy2 = lambda d: H - b - (H - t - b) * (d + 30) / 45          # noqa: E731  -30~+15 K
-    for dd in (-30, -20, -10, 0, 10):
+    sy2 = lambda d: H - b - (H - t - b) * (min(max(d, -60), 30) + 60) / 90   # noqa: E731  -60~+30 K
+    for dd in (-60, -40, -20, 0, 20):
         out.append(f'<line x1="{l2}" x2="{r2}" y1="{sy2(dd):.1f}" y2="{sy2(dd):.1f}" stroke="{LINE if dd else "#9ca3af"}"/>'
                    f'<text x="{l2-6}" y="{sy2(dd)+4:.1f}" text-anchor="end" font-size="12" fill="{SUB}">{dd:+d}</text>')
     for xx in range(0, 901, 300):
         out.append(f'<text x="{sx2(xx):.1f}" y="{H-b+18}" text-anchor="middle" font-size="12" fill="{SUB}">{xx}</text>')
-    out.append(f'<text x="{(l2+r2)/2}" y="{H-12}" text-anchor="middle" font-size="12" fill="{SUB}">시간 [s] (200 s 이후)</text>'
+    out.append(f'<text x="{(l2+r2)/2}" y="{H-12}" text-anchor="middle" font-size="12" fill="{SUB}">시간 [s]</text>'
                f'<text x="{l2}" y="{t-12}" font-size="13" font-weight="bold" fill="{ACC}">출구 − 입구 [K]</text>')
     for (ts_, Ti_, To_, _), col, lab in ((adia, "#9ca3af", "단열 (예전 Z-pipe)"), (base, HOT, "기준"), (old, COLD, "예전 임시 유량")):
-        pts = " ".join(f"{sx2(x):.1f},{sy2(o-i):.1f}" for x, i, o in zip(ts_, Ti_, To_) if x >= 200)
+        pts = " ".join(f"{sx2(x):.1f},{sy2(o-i):.1f}" for x, i, o in zip(ts_, Ti_, To_) if x >= 5)
         out.append(f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="2.5"/>')
         yl = sy2(To_[-1] - Ti_[-1])
         out.append(f'<text x="{r2-4}" y="{yl + (-16 if col == "#9ca3af" else -7):.1f}" text-anchor="end" font-size="12" fill="{col}">{lab} {To_[-1]-Ti_[-1]:+.1f} K</text>')

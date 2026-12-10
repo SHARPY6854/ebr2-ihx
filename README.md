@@ -38,9 +38,9 @@ components/
 | 펌프 | `pump.py`: 팀원 수두 모델(사양서 식 3.1~3.7) + 회전수 CSV, EM 펌프 | **완료**, 정격점, 정지 회전자 검산 | SHRT-45R EM 펌프 연결 확인 |
 | 루프 운동량 | `loop_momentum.py`: 펌프 2분기 + 공통 루프, 후방 오일러, 부력 | **완료**, 자체 검산 11항목, 펌프 #2 실측 비교 (`components/loop_momentum/README.md`) | 노심 담당 압력손실로 교체 |
 | 노심 | 사양서 출력 시간표 + 열수지 (열용량 없음), 봉다발 마찰 Cheng-Todreas | 임시 | 연료/피복관 열용량, SHRT-45R 점동특성 |
-| 상부 플레넘 | 즉시 완전 혼합 | 임시 | 체적, 열성층 |
-| 하부 플레넘 | 온도 그대로 통과 | 임시 | 체적 |
-| 저온풀 | 340 m³ 완전 혼합 | 임시 | 성층, 부분 혼합 |
+| 상부 플레넘 | `upper_plenum.py`: 완전 혼합 탱크 2개 직렬 (A 1.11 + B 1.56 m³), 벽 열용량 선택 | **완료**, 자체 검산 7항목, 노심 위 온도 실측 RMSE 10.5 K | 열성층 |
+| 하부 플레넘 | `lower_plenum.py`: 고압(85 %) 0.53, 저압(15 %) 0.72 m³ 혼합 탱크 | **완료**, 자체 검산 5항목 | TECDOC-1819 측정값 비교, 배관 지연 |
+| 저온풀 | `cold_pool.py`: 24층 성층 (부력 플룸, 세로 흐름, 확산, 대류 조정), 완전 혼합도 선택 가능 | **완료**, 자체 검산 10항목, 민감도 | D_eff를 SHRT-45R 열전대 트리로 정하기 |
 
 ## 결과 페이지 (브라우저로 열기)
 
@@ -48,6 +48,9 @@ components/
 - `components/zpipe/Zpipe_결과정리.html`
 - `components/pump/펌프_결과정리.html`
 - `components/loop_momentum/루프운동량_결과정리.html`
+- `components/upper_plenum/상부플레넘_결과정리.html`
+- `components/lower_plenum/하부플레넘_결과정리.html`
+- `components/cold_pool/저온풀_결과정리.html`
 
 ## 실행
 
@@ -60,6 +63,8 @@ python components/loop_momentum/스크립트/loop_validation.py   # 펌프 #2 �
 python system.py --flow prescribed                # 예전 임시 유량 모델로 비교
 python components/zpipe/스크립트/zpipe_sensitivity.py   # Z-pipe 민감도 (격자, 열전달, 유량)
 python components/ihx/스크립트/check_steady_shrt17.py
+python -m components.upper_plenum.upper_plenum   # 상부 플레넘 검산 7항목 (하부, 저온풀도 같은 방식)
+python components/upper_plenum/스크립트/plena_pool_study.py   # 플레넘, 저온풀 민감도와 그림
 ```
 
 ## 현재 결합 계산 결과 (뼈대, SHRT-17)
@@ -70,7 +75,7 @@ t = 0 정상상태: 출력 57.29 MW, IHX 열량 57.32 MW, 저온풀 353.52 °C (
 - 뜨거운 누설 79 gpm(원자로 덮개 61.5, IHX 입구 17.6)이 IHX를 거치지 않는다: 약 0.4 K
 - Z-pipe 열손실 1.58 K (빠진 열은 저온풀로 돌아오지만 결국 IHX가 빼야 한다)
 
-유량은 루프 운동량이 계산한다. SHRT-17 펌프 #2 유량은 400~900 s에서 실측과 RMSE 0.47 kg/s(평균 6.3 vs 5.9 kg/s)로 맞고, 60~300 s는 실측보다 크다 (노심 열용량, 상부 플레넘 혼합이 임시라서 뜨거운 다리가 너무 빨리 데워짐). 온도 과도는 노심, 상부 플레넘이 임시라서 아직 예측이 아니다.
+유량은 루프 운동량이 계산한다. SHRT-17 펌프 #2 유량은 실측과 RMSE 1.11 kg/s(60~900 s), 0.88 kg/s(400~900 s)다. 상부 플레넘 체적을 넣으면서 60~200 s가 실측에 가까워졌고(60 s 6.05 → 4.32, 실측 3.5), 400 s 무렵은 계산이 약 1.3 kg/s 크다. 노심 위 온도(상부 플레넘 구역 A)는 실측 core outlet과 RMSE 10.5 K. 노심이 아직 열용량 없는 임시 모델이라 온도 과도는 예측이 아니라 거동 확인이다.
 
 ## 공개 범위
 

@@ -184,13 +184,14 @@ def forces(hist):
                    f'<text x="{l+32+(n%3)*120}" y="{t+12+(n//3)*17}" font-size="12" fill="{SUB}">{labs[k]}</text>')
     l2, r2 = 510, 880
     fx2 = lambda x: l2 + (r2 - l2) * x / 900        # noqa: E731
-    fy2 = lambda v: H - b - (H - t - b) * (v + 4) / 20    # noqa: E731  -4~16 kg/s
+    fy2 = lambda v: H - b - (H - t - b) * (v + 6) / 22    # noqa: E731  -6~16 kg/s
     axes(out, l2, r2, t, b, H, range(0, 901, 300), range(-4, 17, 4), fx2, fy2, "시간 [s]", "펌프별 유량 [kg/s] (확대)")
     for k, c, lab in (("w1_kg_s", HOT, "펌프 #1"), ("w2_kg_s", COLD, "펌프 #2")):
-        pts = " ".join(f"{fx2(h['t']):.1f},{fy2(max(min(h[k], 16), -4)):.1f}" for h in hist if h["t"] >= 20)
+        pts = " ".join(f"{fx2(h['t']):.1f},{fy2(max(min(h[k], 16), -6)):.1f}" for h in hist if h["t"] >= 20)
         out.append(f'<polyline points="{pts}" fill="none" stroke="{c}" stroke-width="2.2"/>')
-    out.append(f'<text x="{fx2(80):.1f}" y="{fy2(-2.4):.1f}" font-size="12" fill="{HOT}">42 s: #1로 역류 −2.9 kg/s</text>'
-               f'<text x="{fx2(500):.1f}" y="{fy2(8.5):.1f}" font-size="12" fill="{SUB}">자연순환: 두 펌프 각 약 6 kg/s</text>')
+    mn = min(hist, key=lambda h: h["w1_kg_s"])
+    out.append(f'<text x="{fx2(80):.1f}" y="{fy2(-2.4):.1f}" font-size="12" fill="{HOT}">{mn["t"]:.0f} s: #1로 역류 {mn["w1_kg_s"]:.1f} kg/s</text>'
+               f'<text x="{fx2(450):.1f}" y="{fy2(9.5):.1f}" font-size="12" fill="{SUB}">자연순환: 두 펌프 각 약 6~7 kg/s</text>')
     save(os.path.join(LOOP, "도면", "loop_forces_shrt17.svg"), W, H, "".join(out))
 
 

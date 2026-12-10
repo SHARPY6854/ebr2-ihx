@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EBR-II 저온풀 결과 정리</title>
+<meta name="claude:search" content="EBR-II 1차 탱크 저온풀 24층 성층 모델 결과 정리. 탱크 형상, 층 단면적, 부력 플룸, 세로 흐름, 확산, 대류 조정, SHRT-17 높이별 온도와 펌프 흡입 온도, 완전 혼합 비교, D_eff와 층 수 민감도, 자체 검산.">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #111827; --sub: #4b5563; --mute: #6b7280;
+    --line: #e5e7eb; --hot: #dc2626; --cold: #2563eb; --ok: #15803d; --warn: #b45309;
+    --accent: #1e3a5f;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    line-height: 1.6; font-size: 15px; overflow-x: clip; }
+  header { background: var(--accent); color: #fff; padding: 40px 24px 32px; }
+  header .wrap { max-width: 1080px; margin: 0 auto; }
+  header .eyebrow { font-size: 13px; opacity: .75; }
+  header h1 { margin: 6px 0 8px; font-size: 30px; line-height: 1.25; }
+  header p { margin: 0; opacity: .88; max-width: 780px; }
+  nav { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.95);
+    border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+  nav .wrap { max-width: 1080px; margin: 0 auto; display: flex; gap: 4px; overflow-x: auto; padding: 0 16px; }
+  nav a { padding: 12px 12px; color: var(--sub); text-decoration: none; font-size: 14px; white-space: nowrap;
+    border-bottom: 2px solid transparent; }
+  nav a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 64px; }
+  section { margin-bottom: 40px; scroll-margin-top: 56px; }
+  h2 { font-size: 22px; margin: 0 0 4px; }
+  h2 .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--accent);
+    background: #e8eef6; border-radius: 999px; padding: 2px 10px; margin-left: 8px; vertical-align: middle; }
+  h3 { font-size: 16px; margin: 0 0 8px; }
+  .lead { color: var(--sub); margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .grid { display: grid; gap: 14px; }
+  .kpis { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .kpi .label { font-size: 13px; color: var(--mute); }
+  .kpi .value { font-size: 28px; font-weight: 700; margin: 2px 0; font-variant-numeric: tabular-nums; }
+  .kpi .value small { font-size: 15px; font-weight: 500; color: var(--sub); }
+  .kpi .note { font-size: 13px; color: var(--sub); }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 6px; padding: 1px 8px; white-space: nowrap; }
+  .b-ok { background: #dcfce7; color: var(--ok); }
+  .b-warn { background: #fef3c7; color: var(--warn); }
+  .b-info { background: #e0e7ff; color: #3730a3; }
+  .steps { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .step { border-top: 3px solid var(--accent); }
+  .step .n { font-size: 12px; color: var(--mute); font-weight: 600; }
+  .step h3 { margin: 2px 0 6px; }
+  .step p { margin: 0; font-size: 14px; color: var(--sub); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+  th { background: #f3f4f6; color: var(--sub); font-weight: 600; font-size: 13px; }
+  th:first-child, td:first-child { text-align: left; }
+  tr.hl td { background: #f0f7ff; font-weight: 600; }
+  .tbl { overflow-x: auto; }
+  .left td, .left th { text-align: left; }
+  figure { margin: 0; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+  figcaption { font-size: 13px; color: var(--mute); margin-top: 6px; }
+  .two { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  @media (max-width: 820px) { .two { grid-template-columns: minmax(0,1fr); } }
+  ul.tight, ol.tight { margin: 8px 0 0; padding-left: 20px; }
+  ul.tight li, ol.tight li { margin: 4px 0; }
+  .callout { border-left: 4px solid var(--warn); background: #fffbeb; padding: 12px 16px; border-radius: 0 8px 8px 0; font-size: 14px; }
+  .callout.ok { border-left-color: var(--ok); background: #f0fdf4; }
+  .callout.info { border-left-color: var(--accent); background: #eef3f9; }
+  .eq { font-family: Consolas, "D2Coding", monospace; font-size: 14px; background: #f8fafc; border: 1px solid var(--line);
+    border-radius: 8px; padding: 12px 14px; overflow-x: auto; white-space: pre; line-height: 1.7; }
+  code { font-family: Consolas, "D2Coding", monospace; font-size: 13px; background: #f3f4f6; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .hot { color: var(--hot); font-weight: 600; } .cold { color: var(--cold); font-weight: 600; }
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; align-items: stretch; }
+  .flow div { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 13px; text-align: center; }
+  .flow div b { display: block; font-size: 14px; color: var(--ink); }
+  .flow .me { border: 2px solid var(--hot); background: #fff5f5; }
+  .flow .ihx { border: 2px solid var(--accent); background: #f0f5fb; }
+  footer { text-align: center; color: var(--mute); font-size: 13px; padding: 24px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">SMR 안전해석 팀프로젝트 / 저온풀 파트</div>
+    <h1>EBR-II 저온풀 결과 정리</h1>
+    <p>저온풀을 높이 방향 24층으로 나눠, 펌프 정지 뒤 차가운 IHX 출구 소듐이 바닥에 쌓이는 성층을 풀었다. 900 s에 위아래 16 K 차이, 흡입 온도는 완전 혼합보다 2 K 높다. 유량 영향은 0.03 kg/s 이내.</p>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#summary">요약</a>
+  <a href="#why">왜 필요</a>
+  <a href="#model">모델</a>
+  <a href="#result">SHRT-17</a>
+  <a href="#check">검산</a>
+  <a href="#sens">민감도</a>
+  <a href="#next">남은 일</a>
+</div></nav>
+
+<main>
+
+<section id="summary">
+  <h2>한 줄 요약</h2>
+  <p class="lead">저온풀(약 330 m³)을 높이 방향 24층으로 나눴다. 펌프 정지 뒤 IHX에서 나오는 차가운 소듐은 바닥으로 가라앉고, 펌프는 3.7 m 높이에서 빨아들이므로, 완전 혼합으로 볼 때와 흡입 온도가 달라진다.</p>
+  <div class="grid kpis">
+    <div class="card kpi"><div class="label">900 s 높이별 온도차</div><div class="value">16.3 <small>K</small></div><div class="note">위 356.04, 바닥 339.79 °C</div></div>
+    <div class="card kpi"><div class="label">900 s 흡입 온도</div><div class="value">354.93 <small>°C</small></div><div class="note">완전 혼합이면 352.66 °C (차이 2.3 K)</div></div>
+    <div class="card kpi"><div class="label">유량에 주는 영향</div><div class="value">≤ 0.03 <small>kg/s</small></div><div class="note">D를 0 ~ 0.1로 바꿔도, 혼합으로 바꿔도</div></div>
+    <div class="card kpi"><div class="label">자체 검산</div><div class="value">10 / 10</div><div class="note">형상, 에너지 보존, 가라앉음, 안정, 대류 조정, 혼합 극한 <span class="badge b-ok">모두 통과</span></div></div>
+  </div>
+</section>
+
+<section id="why">
+  <h2>왜 필요한가</h2>
+  <div class="grid two">
+    <div class="callout"><b>예전에는 한 덩어리.</b> 340 m³ 전체를 섞인 한 온도로 봤다(ANL SAS4A Phase 1/2 모델도 같음). 그런데 Phase 2 참가자들은 펌프 정지 뒤 저온풀이 층을 이룬다는 것을 보였고, 이것이 펌프 흡입 온도(= 노심 입구 온도)를 바꾼다.</div>
+    <div class="callout"><b>Z-pipe도 높이별로 바깥 온도가 다르다.</b> Z-pipe는 1.2 ~ 5.5 m를 지나가며 저온풀로 열을 잃는다. 층 모델이면 칸마다 그 높이의 층 온도를 바깥 온도로 쓰고, 잃은 열도 그 높이의 층에 넣는다.</div>
+  </div>
+</section>
+
+<section id="model">
+  <h2>모델과 노드 <span class="tag">24층 1차원 성층</span></h2>
+  <figure class="card"><img src="도면/cold_pool_nodalization.svg" alt="저온풀 노드 구조"><figcaption>탱크 바닥 −2.16 m부터 자유 표면 5.48 m까지 24층(층당 0.32 m). 층 단면적은 탱크 단면에서 원자로 용기/차폐체, IHX, 펌프가 차지하는 면적을 뺀 값. 오른쪽 점은 흐름이 들고 나는 높이.</figcaption></figure>
+  <div class="grid steps" style="margin-top:14px">
+    <div class="card step"><div class="n">1</div><h3>들어오는 흐름 놓기</h3><p>IHX 출구, 누설 4곳이 각자 높이에서 들어온다. 주변보다 차가우면 가라앉고 뜨거우면 떠올라, 같은 온도의 층에 놓인다 (부력 플룸, 주변 흡입 무시).</p></div>
+    <div class="card step"><div class="n">2</div><h3>세로 흐름</h3><p>들어온 양과 펌프가 빨아가는 양(흡입층)이 맞도록 층 사이 세로 유량을 정하고, 상류 차분으로 열을 옮긴다.</p></div>
+    <div class="card step"><div class="n">3</div><h3>층 사이 혼합</h3><p>유효 확산계수 D_eff (기본 1e-3 m²/s). 제트, 대류 혼합을 한 숫자로 묶었다. 근거 자료가 없어 0 ~ 0.1로 민감도를 봤다.</p></div>
+    <div class="card step"><div class="n">4</div><h3>대류 조정</h3><p>위층이 아래층보다 차가우면(불안정) 그 층들을 바로 섞는다. 후방 오일러 + 세 대각 행렬이라 시간간격에 안정.</p></div>
+  </div>
+  <div class="grid two" style="margin-top:14px">
+    <div class="card">
+      <h3>식 (층 i)</h3>
+      <div class="eq">ρ V_i c_p dT_i/dt
+  = Σ ṁ_in c_p (T_in − T_i)     플룸이 놓인 층
+  − 세로 흐름                    상류 차분
+  + ρ c_p D_eff A ΔT/Δz         위아래 층
+  + Q_i                         Z-pipe 열손실
+흡입 온도 = 18층(3.694 m)의 T</div>
+    </div>
+    <div class="card tbl"><table class="left">
+      <tr><th>항목</th><th>값</th><th>근거</th></tr>
+      <tr><td>탱크</td><td>안지름 7.925 m, 바닥 −2.161 m, 덮개 5.827 m</td><td>5.2.1절</td></tr>
+      <tr><td>풀 부피</td><td>328.6 m³ = 소듐 340.7 − 부품 안 12 (추정)</td><td>90,000 gal</td></tr>
+      <tr><td>원자로 용기 + 차폐체</td><td>반지름 1.797 m, −1.551 ~ 2.531 m</td><td>5.2.5절</td></tr>
+      <tr><td>IHX, 펌프</td><td>IHX 지름 1.346 m (1.559 m 위), 펌프 반지름 0.343 m × 2 (3.446 m 위)</td><td>5.2.7절</td></tr>
+      <tr><td>들어오는 높이</td><td>IHX 출구 2.34, 덮개 누설 2.531, IHX 입구 누설 4.939, 펌프-플레넘 누설 3.446, 노심 우회 −0.75 m</td><td>5.2, 5.3절</td></tr>
+      <tr><td>펌프 흡입</td><td>3.694 m (18층, 3.57 ~ 3.89 m)</td><td>5.2.7절</td></tr>
+    </table></div>
+  </div>
+  <div class="callout" style="margin-top:14px"><b>루프 부력도 바뀐다.</b> 성층이면 IHX 출구(2.34 m)에서 펌프 흡입(3.694 m)까지 풀 기둥 밀도가 흡입 온도와 달라, 루프 운동량에 − Σ (ρ_층 − ρ_흡입) g Δz 를 더한다. 완전 혼합이면 0이다.</div>
+</section>
+
+<section id="result">
+  <h2>SHRT-17 결과</h2>
+  <figure class="card"><img src="도면/cold_pool_shrt17.svg" alt="저온풀 높이별 온도와 흡입 온도"><figcaption>왼쪽: 높이별 층 온도. 0 s는 모두 같고(가정), 펌프 정지 뒤 IHX 출구의 차가운 소듐(약 300 °C)이 바닥에 쌓여 900 s에 바닥이 340 °C까지 내려간다. 흡입구 위는 뜨거운 누설과 Z-pipe 열손실로 천천히 데워진다. 오른쪽: 흡입 온도. 완전 혼합(검정)은 내려가고, 성층(빨강 등)은 오른다. D가 크면 완전 혼합 쪽으로 간다.</figcaption></figure>
+  <div class="grid two" style="margin-top:14px">
+    <div class="callout ok"><b>방향은 물리적으로 맞다.</b> 차가운 소듐이 흡입구(3.7 m)보다 아래로 가라앉으니 펌프는 위쪽의 따뜻한 소듐을 빤다. 그래서 흡입 온도가 혼합 모델보다 2 K 높다.</div>
+    <div class="callout"><b>t = 0 가정의 부작용.</b> 시작을 균일 온도로 두고, 탱크 벽, 덮개로 빠지는 열이 없어(사양서 모델에 없음) 정상운전 중에도 흡입구 위층이 천천히 데워진다. 900 s 흡입 온도 상승(+1.4 K) 중 일부는 이 때문일 수 있다.</div>
+  </div>
+</section>
+
+<section id="check">
+  <h2>자체 검산 <span class="tag">python -m components.cold_pool.cold_pool</span></h2>
+  <div class="card tbl"><table class="left">
+    <tr><th>검산</th><th>결과</th><th></th></tr>
+    <tr><td>자유 표면 높이</td><td>5.484 m (덮개 5.827 m 아래), 풀 328.6 m³</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>층 부피 합</td><td>328.64 m³</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>펌프 흡입층</td><td>18층 (3.57 ~ 3.89 m)</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>균일 풀 + 같은 온도 유입</td><td>변화 없음</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>에너지 보존, D 0</td><td>저장 변화 −99.430 MJ, 순유입 −99.699 MJ (0.3 %)</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>에너지 보존, D 1e-3</td><td>저장 변화 −99.488 MJ, 순유입 −99.612 MJ (0.1 %)</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>차가운 IHX 출구가 가라앉음</td><td>200 s 바닥층 342.2 °C, 흡입층 351.9 °C</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>성층이 안정</td><td>위로 갈수록 뜨겁거나 같음</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>아래에서 가열하면 섞임</td><td>대류 조정 3,400회</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>혼합이 아주 크면 = 완전 혼합</td><td>층 모델 624.222 K, 완전 혼합 624.222 K</td><td><span class="badge b-ok">통과</span></td></tr>
+  </table>
+  <p style="font-size:13px;color:var(--sub);margin:10px 0 0">에너지 차이 0.1~0.3 %는 물성이 온도에 따라 바뀌는 것과 플룸 배치를 층 단위로 하는 데서 온다.</p></div>
+</section>
+
+<section id="sens">
+  <h2>민감도와 노드 수</h2>
+  <p class="lead"><code>python components/upper_plenum/스크립트/plena_pool_study.py</code> (17케이스, 결과 <code>components/upper_plenum/plena_pool_결과.csv</code>).</p>
+  <div class="card tbl"><table>
+    <tr><th>케이스</th><th>흡입 900 s [°C]</th><th>맨 위 [°C]</th><th>바닥 [°C]</th><th>w2 900 s [kg/s]</th><th>RMSE 60~900</th><th>RMSE 400~900</th></tr>
+    <tr class="hl"><td>기준: 24층, D 1e-3 m²/s</td><td>354.93</td><td>356.04</td><td>339.79</td><td>6.34</td><td>1.11</td><td>0.88</td></tr>
+    <tr><td>완전 혼합 (예전, ANL Phase 1/2와 같음)</td><td>352.66</td><td>–</td><td>–</td><td>6.31</td><td>1.11</td><td>0.87</td></tr>
+    <tr><td>D 0 (확산 없음)</td><td>354.75</td><td>358.07</td><td>324.15</td><td>6.34</td><td>1.11</td><td>0.88</td></tr>
+    <tr><td>D 1e-2</td><td>354.35</td><td>354.69</td><td>348.27</td><td>6.33</td><td>1.11</td><td>0.88</td></tr>
+    <tr><td>D 1e-1</td><td>352.87</td><td>352.92</td><td>352.07</td><td>6.31</td><td>1.11</td><td>0.88</td></tr>
+    <tr><td>12층</td><td>354.91</td><td>356.17</td><td>341.51</td><td>6.34</td><td>1.11</td><td>0.88</td></tr>
+    <tr><td>48층</td><td>354.95</td><td>355.99</td><td>338.80</td><td>6.34</td><td>1.11</td><td>0.88</td></tr>
+    <tr><td>시간간격 절반</td><td>354.93</td><td>356.04</td><td>339.79</td><td>6.34</td><td>1.11</td><td>0.88</td></tr>
+  </table></div>
+  <div class="grid two" style="margin-top:14px">
+    <div class="callout ok"><b>노드 수:</b> 12 / 24 / 48층에서 흡입 온도 차이 0.04 K, 유량 차이 0.01 kg/s 이내. 바닥 온도만 1~3 K 차이(앞면이 날카로운 곳). 24층이면 충분하다.</div>
+    <div class="callout"><b>D_eff가 가장 큰 불확실성.</b> 0 ~ 0.01에서는 흡입 온도가 비슷하지만(354.4 ~ 354.9 °C), 0.1이면 거의 완전 혼합이 된다. 측정값으로 정해야 한다(SHRT-45R 저온풀 열전대 트리).</div>
+  </div>
+</section>
+
+<section id="next">
+  <h2>한계와 남은 일</h2>
+  <div class="card"><ul class="tight">
+    <li><b>D_eff 근거.</b> SHRT-45R F/G 열전대 트리(저온풀 높이별 온도) 측정값으로 맞춰야 한다. 지금은 민감도로만 보인다.</li>
+    <li><b>t = 0 성층.</b> 실제 정상운전 저온풀도 층이 있을 수 있다. 측정값이 있으면 초기 분포로 쓴다.</li>
+    <li><b>탱크 벽, 덮개 열손실</b>, 저압 배관과의 열교환은 없다.</li>
+    <li><b>플룸 주변 흡입(entrainment)</b>을 무시해 성층이 실제보다 날카로울 수 있다.</li>
+  </ul></div>
+  <div class="card tbl" style="margin-top:14px"><table class="left">
+    <tr><th>파일</th><th>내용</th></tr>
+    <tr><td><code>cold_pool.py</code></td><td><code>ColdPool</code> (완전 혼합), <code>StratifiedPool(T, n_layers, D_eff_m2_s)</code>, 형상 함수, 자체 검산</td></tr>
+    <tr><td><code>../upper_plenum/스크립트/plena_pool_study.py</code></td><td>민감도, 그림</td></tr>
+    <tr><td><code>../../system.py</code></td><td><code>PrimarySystem(test, pool_model="stratified"|"mixed", pool_D_eff=1e-3)</code></td></tr>
+    <tr><td><code>../zpipe/zpipe.py</code></td><td><code>T_ambient_cells</code> (칸별 바깥 온도), <code>heat_to_pool_by_height()</code></td></tr>
+  </table></div>
+</section>
+
+</main>
+<footer>기준 자료: ANL-ARC-226 Rev.1 (2012) 5.2.1, 5.2.5, 5.2.7절, Sumner &amp; Moisseytsev (NURETH-16, 2015). 2026-12-10 작성.</footer>
+</body>
+</html>
