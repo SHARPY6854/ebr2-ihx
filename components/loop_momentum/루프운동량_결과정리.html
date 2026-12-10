@@ -182,7 +182,7 @@
     <tr><td>30 s</td><td>48.9</td><td>2.8</td><td>2.6</td><td>0.56</td><td>0.03</td><td style="text-align:left">펌프 수두가 거의 다 빠졌는데 부력은 아직 작음</td></tr>
     <tr><td>45 s</td><td>14.0</td><td>0.02</td><td>0.03</td><td>0.10</td><td>0.27</td><td style="text-align:left">#1 정지(42 s), 부력이 주인공이 됨</td></tr>
     <tr><td>60 s</td><td>8.6</td><td>−0.29</td><td>−0.30</td><td>0.05</td><td>0.43</td><td style="text-align:left">두 펌프 정지, 자연순환 시작</td></tr>
-    <tr class="hl"><td>100 s</td><td>8.1</td><td>−0.27</td><td>−0.28</td><td>0.05</td><td>0.40</td><td style="text-align:left">가장 낮은 유량. 뜨거운 소듐이 상부 플레넘에 머물러 Z-pipe가 아직 덜 데워짐</td></tr>
+    <tr class="hl"><td>100 s</td><td>8.1</td><td>−0.27</td><td>−0.28</td><td>0.05</td><td>0.41</td><td style="text-align:left">가장 낮은 유량. 뜨거운 소듐이 상부 플레넘에 머물러 Z-pipe가 아직 덜 데워짐</td></tr>
     <tr><td>300 s</td><td>13.6</td><td>−0.46</td><td>−0.48</td><td>0.10</td><td>0.81</td><td style="text-align:left">Z-pipe가 데워져 부력 최대 근처</td></tr>
     <tr><td>900 s</td><td>12.6</td><td>−0.42</td><td>−0.44</td><td>0.09</td><td>0.72</td><td style="text-align:left">자연순환 유지</td></tr>
   </table>
@@ -197,17 +197,17 @@
   <div class="card tbl" style="margin-top:14px"><table>
     <tr><th>케이스</th><th>60 s</th><th>100 s</th><th>200 s</th><th>400 s</th><th>600 s</th><th>900 s</th><th>RMSE 60~900</th><th>RMSE 400~900</th></tr>
     <tr><td>실측</td><td>3.5</td><td>3.4</td><td>4.0</td><td>5.8</td><td>6.0</td><td>5.6</td><td></td><td></td></tr>
-    <tr class="hl"><td>기준 (상부/하부 플레넘, 성층 풀)</td><td>4.32</td><td>4.06</td><td>5.20</td><td>7.14</td><td>6.73</td><td>6.34</td><td>1.11</td><td>0.88</td></tr>
-    <tr><td>시간간격 절반</td><td>4.31</td><td>4.05</td><td>5.20</td><td>7.14</td><td>6.73</td><td>6.34</td><td>1.11</td><td>0.88</td></tr>
-    <tr><td>수두 경계 섞기 ±20 % / 없음</td><td>4.32</td><td>4.06</td><td>5.20</td><td>7.14</td><td>6.73</td><td>6.34</td><td>1.11</td><td>0.88</td></tr>
-    <tr><td>잠긴 회전자 K +3.6 (ANL)</td><td>4.31</td><td>4.06</td><td>5.19</td><td>7.13</td><td>6.73</td><td>6.33</td><td>1.11</td><td>0.88</td></tr>
-    <tr><td>나머지 손실 저유량 층류형</td><td>3.82</td><td>3.55</td><td>4.42</td><td>6.86</td><td>6.15</td><td>5.71</td><td>0.70</td><td>0.50</td></tr>
+    <tr class="hl"><td>기준 (상부/하부 플레넘, 혼합 풀)</td><td>4.32</td><td>4.06</td><td>5.20</td><td>7.14</td><td>6.72</td><td>6.31</td><td>1.11</td><td>0.87</td></tr>
+    <tr><td>시간간격 절반</td><td>4.31</td><td>4.06</td><td>5.20</td><td>7.14</td><td>6.72</td><td>6.31</td><td>1.11</td><td>0.87</td></tr>
+    <tr><td>수두 경계 섞기 ±20 % / 없음</td><td>4.32</td><td>4.06</td><td>5.20</td><td>7.14</td><td>6.72</td><td>6.31</td><td>1.11</td><td>0.87</td></tr>
+    <tr><td>잠긴 회전자 K +3.6 (ANL)</td><td>4.31</td><td>4.06</td><td>5.19</td><td>7.13</td><td>6.72</td><td>6.31</td><td>1.11</td><td>0.87</td></tr>
+    <tr><td>나머지 손실 저유량 층류형</td><td>3.82</td><td>3.55</td><td>4.43</td><td>6.86</td><td>6.15</td><td>5.69</td><td>0.70</td><td>0.50</td></tr>
     <tr><td>플레넘 체적 없음, 혼합 풀 (이전 기준)</td><td>6.05</td><td>7.17</td><td>5.98</td><td>6.26</td><td>6.46</td><td>6.21</td><td>1.85</td><td>0.47</td></tr>
     <tr><td>예전 임시 모델 (회전수 비례)</td><td>10.49</td><td>10.49</td><td>10.49</td><td>10.49</td><td>10.49</td><td>10.49</td><td>5.66</td><td>4.60</td></tr>
   </table></div>
   <div class="grid two" style="margin-top:14px">
     <div class="callout ok"><b>60~200 s가 좋아졌다.</b> 상부 플레넘 체적(2.67 m³)을 넣자 60~100 s 유량이 6~7에서 4.1~4.3 kg/s로 내려왔다(실측 3.4~3.5). 체적 없이 노심 출구의 뜨거운 소듐이 바로 Z-pipe로 가서 부력이 너무 일찍 생기던 것이 원인이었다(ANL과 같은 진단). 노심 위 온도도 실측 "core outlet"과 RMSE 10.5 K로 맞는다(상부 플레넘 페이지).</div>
-    <div class="callout"><b>400 s 무렵은 크게 나온다.</b> 계산 7.1 kg/s, 실측 5.8 kg/s. 상부 플레넘에 모였던 열이 Z-pipe로 다 넘어간 시점이라 부력이 가장 크다. 남은 원인 후보는 노심 열용량 없음(노심 출구가 54 s에 568 °C까지 튐), 상부 플레넘 열성층 없음이다. 900 s에는 6.3 vs 5.6 kg/s.</div>
+    <div class="callout"><b>400 s 무렵은 크게 나온다.</b> 계산 7.1 kg/s, 실측 5.8 kg/s. 상부 플레넘에 모였던 열이 Z-pipe로 다 넘어간 시점이라 부력이 가장 크다. 남은 원인 후보는 노심 열용량 없음(노심 출구가 54 s에 568 °C까지 튐), 상부 플레넘 열성층 없음이다. 900 s에는 6.3 vs 5.6 kg/s. <b>ANL SAS4A/SASSYS-1 (2022)도 같은 구간을 0.5~1 kg/s 크게 계산했고</b>, 원인을 상부 플레넘 열성층으로 봤다(혼합 모델이 Z-pipe 입구를 너무 뜨겁게 계산). ANL은 SHRT-17에서 펌프 회전자가 잠긴다고 두었다.</div>
   </div>
 </section>
 
@@ -224,7 +224,7 @@
     <tr><td>보정값 범위</td><td>R_rest &gt; 0, #2 배율 5 % 이내</td><td><span class="badge b-ok">통과</span></td></tr>
     <tr><td>시간 고정 40스텝 (정상상태 유지)</td><td>466.0260 kg/s 그대로</td><td><span class="badge b-ok">통과</span></td></tr>
     <tr><td>Newton = 이분법 (6.5, 45, 300 s)</td><td>차이 10⁻³ kg/s 이내</td><td><span class="badge b-ok">통과</span></td></tr>
-    <tr><td>자연순환 정상해 (펌프 정지, 온도 고정)</td><td>13.638 kg/s에서 부력 805.8 Pa = 손실 805.8 Pa</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>자연순환 정상해 (펌프 정지, 온도 고정)</td><td>13.647 kg/s에서 부력 806.5 Pa = 손실 806.5 Pa</td><td><span class="badge b-ok">통과</span></td></tr>
   </table></div>
 </section>
 
@@ -246,6 +246,6 @@
 </section>
 
 </main>
-<footer>기준 자료: ANL-ARC-226 Rev.1 (2012), Sumner &amp; Moisseytsev (NURETH-16, 2015). 2026-12-10 작성, 같은 날 상부/하부 플레넘과 성층 저온풀을 넣고 다시 계산.</footer>
+<footer>기준 자료: ANL-ARC-226 Rev.1 (2012), Sumner &amp; Moisseytsev (NURETH-16, 2015). 2026-12-10 작성, 같은 날 상부/하부 플레넘을 넣고 다시 계산, ANL/NSE-22/11 (2022) 비교 추가.</footer>
 </body>
 </html>

@@ -32,6 +32,13 @@ def load(name, col):
 
 MT, MW = load("SHRT17_pump2_flow_판독.csv", None)
 CT, CTK = load("SHRT17_core_outlet_판독.csv", "T_core_outlet_K")
+# ANL/NSE-22/11 (2022) 그림 5.4 벡터 추출: 입구 플레넘 실측, ANL Z-pipe 입구 계산값
+IT, IHP = load("SHRT17_inlet_plena_ANL22.csv", "T_HP_inlet_K")
+_, ILP = load("SHRT17_inlet_plena_ANL22.csv", "T_LP_inlet_K")
+AT, AZ = load("SHRT17_ANL22_predicted.csv", "T_zpipe_inlet_pred_K")
+# 실측 기준값: 0~30 s 평균 (한 점은 잡음이 0.5 K 넘게 튄다. 30 s까지 저온풀은 아직 변하지 않음)
+IHP0 = sum(v for t, v in zip(IT, IHP) if t <= 30) / sum(1 for t in IT if t <= 30)
+ILP0 = sum(v for t, v in zip(IT, ILP) if t <= 30) / sum(1 for t in IT if t <= 30)
 
 
 def run(dt_scale=1.0, n_layers=None, profiles=(), **kw):
@@ -68,11 +75,18 @@ def metrics(H):
     w60 = [(a, b) for a, b in zip(MT, MW) if a >= 60]
     w400 = [(a, b) for a, b in zip(MT, MW) if a >= 400]
     c20 = [(a, b) for a, b in zip(CT, CTK) if a >= 20]
+    h0, l0 = at(H, 0, "T_HP_K"), at(H, 0, "T_LP_K")
+
+    def drmse(ts, vs, k, x0, m0):
+        e = [((at(H, a, k) - x0) - (b - m0)) ** 2 for a, b in zip(ts, vs)]
+        return (sum(e) / len(e)) ** 0.5
     return {
         "w2_60s": at(H, 60, "w2_kg_s"), "w2_100s": at(H, 100, "w2_kg_s"), "w2_200s": at(H, 200, "w2_kg_s"),
         "w2_400s": at(H, 400, "w2_kg_s"), "w2_900s": at(H, 900, "w2_kg_s"),
         "RMSE_w2_60_900": rmse(*zip(*w60), "w2_kg_s"), "RMSE_w2_400_900": rmse(*zip(*w400), "w2_kg_s"),
         "RMSE_TA_20_900_K": rmse(*zip(*c20), "T_upper_A_K"),
+        "RMSE_dHP_K": drmse(IT, IHP, "T_HP_K", h0, IHP0), "RMSE_dLP_K": drmse(IT, ILP, "T_LP_K", l0, ILP0),
+        "dHP_900s_K": at(H, 900, "T_HP_K") - h0, "dLP_900s_K": at(H, 900, "T_LP_K") - l0,
         "T_A_max_C": max(h[1]["T_upper_A_K"] for h in H) - 273.15,
         "T_zpipe_in_150s_C": at(H, 150, "T_zpipe_in_K") - 273.15,
         "T_suction_900s_C": at(H, 900, "T_pool_K") - 273.15,
@@ -82,10 +96,12 @@ def metrics(H):
     }
 
 
+BASE = "기준 (상부 2구역, 하부 고압/저압, 혼합 풀)"
+STRAT = "성층 풀 24층 D 1e-3"
 CASES = [
-    ("기준 (상부 2구역, 하부 고압/저압, 성층 풀 24층 D 1e-3)", {}),
-    ("예전: 상부/하부 체적 없음, 혼합 풀", dict(upper_mode="none", lower_volume_scale=0.0, pool_model="mixed")),
-    ("상부만 바꿈 (하부 없음, 혼합 풀)", dict(lower_volume_scale=0.0, pool_model="mixed")),
+    (BASE, {}),
+    ("예전: 상부/하부 체적 없음, 혼합 풀", dict(upper_mode="none", lower_volume_scale=0.0)),
+    ("상부만 바꿈 (하부 없음)", dict(lower_volume_scale=0.0, upper_mode="two_zone")),
     ("상부 1구역 (같은 부피)", dict(upper_mode="one_zone")),
     ("상부 부피 x0.5", dict(upper_volume_scale=0.5)),
     ("상부 부피 x1.5", dict(upper_volume_scale=1.5)),
@@ -93,12 +109,13 @@ CASES = [
     ("상부 벽 열용량 h 700 (ANL SHRT-45R)", dict(upper_wall_h=700.0)),
     ("하부 부피 x0", dict(lower_volume_scale=0.0)),
     ("하부 부피 x2", dict(lower_volume_scale=2.0)),
-    ("풀 완전 혼합", dict(pool_model="mixed")),
-    ("풀 D 0", dict(pool_D_eff=0.0)),
-    ("풀 D 1e-2", dict(pool_D_eff=1e-2)),
-    ("풀 D 1e-1", dict(pool_D_eff=1e-1)),
-    ("풀 12층", dict(n_layers=12)),
-    ("풀 48층", dict(n_layers=48)),
+    ("하부 부피 x1.47 (ANL 2022 부피 근처)", dict(lower_volume_scale=1.47)),
+    (STRAT, dict(pool_model="stratified")),
+    ("성층 풀 D 0", dict(pool_model="stratified", pool_D_eff=0.0)),
+    ("성층 풀 D 1e-2", dict(pool_model="stratified", pool_D_eff=1e-2)),
+    ("성층 풀 D 1e-1", dict(pool_model="stratified", pool_D_eff=1e-1)),
+    ("성층 풀 12층", dict(pool_model="stratified", n_layers=12)),
+    ("성층 풀 48층", dict(pool_model="stratified", n_layers=48)),
     ("시간간격 절반", dict(dt_scale=0.5)),
 ]
 
@@ -185,9 +202,11 @@ def up_result(keep):
     out.append(line(base, "T_upper_A_K", HOT, 2.4))
     out.append(line(base, "T_zpipe_in_K", ORANGE, 2.0))
     out.append(line(old, "T_zpipe_in_K", "#cbd5e1", 1.6))
+    pts = " ".join(f"{fx(a):.1f},{fy(v-273.15):.1f}" for a, v in zip(AT, AZ))
+    out.append(f'<polyline points="{pts}" fill="none" stroke="{PURPLE}" stroke-width="1.8" stroke-dasharray="6 3"/>')
     out += [f'<circle cx="{fx(a):.1f}" cy="{fy(v-273.15):.1f}" r="3" fill="#111827"/>' for a, v in zip(CT, CTK)]
     lg = [("#111827", "실측 core outlet (판독)"), (HOT, "구역 A"), (ORANGE, "구역 B = Z-pipe 입구"),
-          (GRAY, "노심 출구 (열용량 없음)"), ("#cbd5e1", "예전 Z-pipe 입구 (체적 없음)")]
+          (PURPLE, "ANL 2022 Z-pipe 입구 (계산)"), (GRAY, "노심 출구 (열용량 없음)"), ("#cbd5e1", "예전 Z-pipe 입구 (체적 없음)")]
     for i, (c, s) in enumerate(lg):
         out.append(f'<line x1="{r-175}" x2="{r-157}" y1="{t+6+i*16}" y2="{t+6+i*16}" stroke="{c}" stroke-width="2.5"/>'
                    f'<text x="{r-152}" y="{t+10+i*16}" font-size="11" fill="{SUB}">{s}</text>')
@@ -232,23 +251,28 @@ def lp_nodal():
 
 
 def lp_result(keep):
-    base = keep[CASES[0][0]][1]
-    mixed = keep["풀 완전 혼합"][1]
+    base = keep[BASE][1]
+    strat = keep[STRAT][1]
     W, H, t, b = 900, 360, 34, 50
     out = []
     l, r = 70, 860
     fx = lambda x: l + (r - l) * x / 900                  # noqa: E731
-    fy = lambda v: H - b - (H - t - b) * (v - 352.5) / 3   # noqa: E731
-    axes(out, l, r, t, b, H, range(0, 901, 150), [352.5, 353.0, 353.5, 354.0, 354.5, 355.0, 355.5], fx, fy, "시간 [s]",
-         "입구 플레넘 온도 [°C]", yfmt=lambda v: f"{v:.1f}")
-    for Hh, k, col, w, lab in ((base, "T_pool_K", GRAY, 1.4, "펌프 흡입 (성층 풀)"), (base, "T_HP_K", COLD, 2.4, "고압 플레넘"),
-                               (base, "T_LP_K", PURPLE, 2.4, "저압 플레넘"), (mixed, "T_HP_K", "#93c5fd", 1.6, "고압 (혼합 풀)")):
-        pts = " ".join(f"{fx(h[0]):.1f},{fy(h[1][k]-273.15):.1f}" for h in Hh[::5])
-        out.append(f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="{w}"/>')
-    for i, (c, s) in enumerate(((COLD, "고압 플레넘 (기준)"), (PURPLE, "저압 플레넘 (기준)"), (GRAY, "펌프 흡입 (기준)"),
-                                ("#93c5fd", "고압 플레넘 (풀 완전 혼합)"))):
+    fy = lambda v: H - b - (H - t - b) * (v + 4) / 6       # noqa: E731  -4 ~ +2 K
+    axes(out, l, r, t, b, H, range(0, 901, 150), [-4, -3, -2, -1, 0, 1, 2], fx, fy, "시간 [s]",
+         "t = 0 대비 온도 변화 [K]", yfmt=lambda v: f"{v:+d}" if v else "0")
+    out += [f'<circle cx="{fx(a):.1f}" cy="{fy(v-IHP0):.1f}" r="2.6" fill="{COLD}"/>' for a, v in zip(IT, IHP)]
+    out += [f'<rect x="{fx(a)-2.3:.1f}" y="{fy(v-ILP0)-2.3:.1f}" width="4.6" height="4.6" fill="{PURPLE}"/>' for a, v in zip(IT, ILP)]
+    for Hh, k, col, w, dash in ((base, "T_HP_K", COLD, 2.4, ""), (base, "T_LP_K", PURPLE, 2.4, ""),
+                                (strat, "T_HP_K", "#93c5fd", 1.8, 'stroke-dasharray="6 3"'), (strat, "T_LP_K", "#c4b5fd", 1.8, 'stroke-dasharray="6 3"')):
+        x0 = Hh[0][1][k]
+        pts = " ".join(f"{fx(h[0]):.1f},{fy(h[1][k]-x0):.1f}" for h in Hh[::5])
+        out.append(f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="{w}" {dash}/>')
+    lg = ((COLD, "고압: 실측 점, 계산 실선 (혼합 풀, 기준)"), (PURPLE, "저압: 실측 네모, 계산 실선 (기준)"),
+          ("#93c5fd", "고압 계산, 성층 풀 D 1e-3 (점선)"), ("#c4b5fd", "저압 계산, 성층 풀 D 1e-3 (점선)"))
+    for i, (c, s_) in enumerate(lg):
         out.append(f'<line x1="{l+16}" x2="{l+34}" y1="{t+8+i*16}" y2="{t+8+i*16}" stroke="{c}" stroke-width="2.5"/>'
-                   f'<text x="{l+40}" y="{t+12+i*16}" font-size="12" fill="{SUB}">{s}</text>')
+                   f'<text x="{l+40}" y="{t+12+i*16}" font-size="12" fill="{SUB}">{s_}</text>')
+    out.append(f'<text x="{r-4}" y="{H-b-8}" text-anchor="end" font-size="11" fill="{SUB}">실측: ANL/NSE-22/11 그림 5.4 (벡터 추출). 기준값(0~30 s 평균): 실측 고압 {IHP0:.1f}, 저압 {ILP0:.1f} K, 계산 {base[0][1]["T_HP_K"]:.1f} K</text>')
     save(os.path.join(C, "lower_plenum", "도면", "lower_plenum_shrt17.svg"), W, H, "".join(out))
 
 
@@ -292,7 +316,7 @@ def pool_nodal(sp):
 
 
 def pool_result(keep):
-    s, Hb, prof = keep[CASES[0][0]]
+    s, Hb, prof = keep[STRAT]
     W, H, t, b = 900, 400, 34, 50
     out = []
     l, r = 70, 400
@@ -305,7 +329,7 @@ def pool_result(keep):
     for z in (-2, 0, 2, 4):
         out.append(f'<text x="{l-6}" y="{fy(z)+4:.1f}" text-anchor="end" font-size="12" fill="{SUB}">{z}</text>')
     out.append(f'<text x="{(l+r)/2}" y="{H-12}" text-anchor="middle" font-size="12" fill="{SUB}">층 온도 [°C]</text>'
-               f'<text x="{l}" y="{t-14}" font-size="13" font-weight="bold" fill="{ACC}">높이 [m]별 저온풀 온도 (기준)</text>')
+               f'<text x="{l}" y="{t-14}" font-size="13" font-weight="bold" fill="{ACC}">높이 [m]별 저온풀 온도 (성층 D 1e-3)</text>')
     cols = {0.0: GRAY, 60.0: COLD, 300.0: ORANGE, 900.0: HOT}
     for tp, Tl in sorted(prof.items()):
         pts = " ".join(f"{fx(T-273.15):.1f},{fy(z):.1f}" for T, z in zip(Tl, s.pool.z_mid))
@@ -318,16 +342,20 @@ def pool_result(keep):
                    f'<text x="{r-4}" y="{fy(z)-4:.1f}" text-anchor="end" font-size="11" fill="#111827">{lab}</text>')
     l2, r2 = 490, 880
     fx2 = lambda x: l2 + (r2 - l2) * x / 900              # noqa: E731
-    fy2 = lambda v: H - b - (H - t - b) * (v - 352) / 4    # noqa: E731
-    axes(out, l2, r2, t, b, H, range(0, 901, 300), [352, 353, 354, 355, 356], fx2, fy2, "시간 [s]", "펌프 흡입 온도 [°C]")
-    lines = [("풀 완전 혼합", "#111827", "완전 혼합"), ("풀 D 0", PURPLE, "D 0"), (CASES[0][0], HOT, "D 1e-3 (기준)"),
-             ("풀 D 1e-2", ORANGE, "D 1e-2"), ("풀 D 1e-1", GREEN, "D 1e-1")]
+    fy2 = lambda v: H - b - (H - t - b) * (v + 2) / 4      # noqa: E731  -2 ~ +2 K
+    axes(out, l2, r2, t, b, H, range(0, 901, 300), [-2, -1, 0, 1, 2], fx2, fy2, "시간 [s]", "고압 플레넘 온도 변화 [K]",
+         yfmt=lambda v: f"{v:+d}" if v else "0")
+    out += [f'<circle cx="{fx2(a):.1f}" cy="{fy2(max(min(v-IHP0, 2), -2)):.1f}" r="2.4" fill="#9ca3af"/>' for a, v in zip(IT, IHP)]
+    lines = [(BASE, "#111827", "완전 혼합 (기준)"), ("성층 풀 D 0", PURPLE, "성층 D 0"), (STRAT, HOT, "성층 D 1e-3"),
+             ("성층 풀 D 1e-2", ORANGE, "성층 D 1e-2"), ("성층 풀 D 1e-1", GREEN, "성층 D 1e-1")]
     for i, (k, col, lab) in enumerate(lines):
         Hh = keep[k][1]
-        pts = " ".join(f"{fx2(h[0]):.1f},{fy2(h[1]['T_pool_K']-273.15):.1f}" for h in Hh[::5])
+        x0 = Hh[0][1]["T_HP_K"]
+        pts = " ".join(f"{fx2(h[0]):.1f},{fy2(h[1]['T_HP_K']-x0):.1f}" for h in Hh[::5])
         out.append(f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="2"/>'
                    f'<line x1="{l2+12}" x2="{l2+30}" y1="{t+8+i*16}" y2="{t+8+i*16}" stroke="{col}" stroke-width="2.5"/>'
                    f'<text x="{l2+36}" y="{t+12+i*16}" font-size="12" fill="{SUB}">{lab}</text>')
+    out.append(f'<circle cx="{l2+21}" cy="{t+8+5*16}" r="2.6" fill="#9ca3af"/><text x="{l2+36}" y="{t+12+5*16}" font-size="12" fill="{SUB}">실측 (ANL 2022 그림 5.4)</text>')
     save(os.path.join(C, "cold_pool", "도면", "cold_pool_shrt17.svg"), W, H, "".join(out))
 
 
@@ -337,9 +365,9 @@ def main():
     up_result(keep)
     lp_nodal()
     lp_result(keep)
-    pool_nodal(keep[CASES[0][0]][0].pool)
+    pool_nodal(keep[STRAT][0].pool)
     pool_result(keep)
-    base = keep[CASES[0][0]][1]
+    base = keep[BASE][1]
     for tt in (0, 60, 125, 300, 900):
         print(tt, {k: round(at(base, tt, k) - 273.15, 2) for k in ("T_upper_A_K", "T_zpipe_in_K", "T_HP_K", "T_LP_K", "T_pool_K")})
     print("residence A+B at 455, 12 kg/s:", keep[CASES[0][0]][0].c["upper_plenum"].residence_time_s(455.4),

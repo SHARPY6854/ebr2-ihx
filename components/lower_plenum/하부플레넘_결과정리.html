@@ -83,7 +83,7 @@
   <div class="wrap">
     <div class="eyebrow">SMR 안전해석 팀프로젝트 / 하부 플레넘 파트</div>
     <h1>EBR-II 하부(입구) 플레넘 결과 정리</h1>
-    <p>펌프 토출 소듐이 고압(85 %), 저압(15 %) 입구 플레넘에서 섞이는 것을 완전 혼합 탱크 두 개로 풀었다. 벤치마크 출력인 두 플레넘 온도를 계산하고, 유량과 노심 위 온도에는 영향이 작음을 확인했다.</p>
+    <p>펌프 토출 소듐이 고압(85 %), 저압(15 %) 입구 플레넘에서 섞이는 것을 완전 혼합 탱크 두 개로 풀었다. SHRT-17 고압 플레넘 실측과 온도 변화 RMSE 0.61 K로 맞고, 저압 플레넘의 −2.3 K 하강은 아직 못 맞춘다.</p>
   </div>
 </header>
 
@@ -91,7 +91,7 @@
   <a href="#summary">요약</a>
   <a href="#model">모델</a>
   <a href="#assume">가정</a>
-  <a href="#result">SHRT-17</a>
+  <a href="#result">실측 비교</a>
   <a href="#check">검산</a>
   <a href="#sens">민감도</a>
   <a href="#next">남은 일</a>
@@ -105,7 +105,7 @@
   <div class="grid kpis">
     <div class="card kpi"><div class="label">부피</div><div class="value">0.53 / 0.72 <small>m³</small></div><div class="note">고압 / 저압. 그림에서 읽은 대략값 (±30 %)</div></div>
     <div class="card kpi"><div class="label">자연순환 체류시간</div><div class="value">45 / 349 <small>s</small></div><div class="note">12 kg/s일 때 고압 / 저압. 저압은 유량이 15 %라 길다</div></div>
-    <div class="card kpi"><div class="label">900 s 온도</div><div class="value">354.88 / 354.50 <small>°C</small></div><div class="note">고압 / 저압. 흡입 354.93 °C</div></div>
+    <div class="card kpi"><div class="label">실측 비교 (온도 변화 RMSE)</div><div class="value">0.61 / 1.02 <small>K</small></div><div class="note">고압 / 저압, 0~900 s. ANL 2022 그림 5.4 실측</div></div>
     <div class="card kpi"><div class="label">자체 검산</div><div class="value">5 / 5</div><div class="note">부피, 정상상태, 해석해, 에너지 보존, 극한 <span class="badge b-ok">모두 통과</span></div></div>
   </div>
 </section>
@@ -136,17 +136,27 @@ f = 0.85 (고압 몫),  ṁ = 펌프 유량 − 누설</div>
 <section id="assume">
   <h2>가정과 빠진 것</h2>
   <div class="card"><ul class="tight">
-    <li><b>부피는 대략값.</b> 그림 5.2.3.2는 축척이 아니고 내부 구조(격자판, 배플, 칸막이)가 복잡하다. ±30 %로 보고 ×0, ×2로 민감도를 봤다.</li>
+    <li><b>부피는 대략값.</b> 그림 5.2.3.2는 축척이 아니고 내부 구조(격자판, 배플, 칸막이)가 복잡하다. ANL 2022는 고압 0.72, 저압 1.13 m³를 썼다(우리보다 35~55 % 큼). ×0, ×1.47, ×2로 민감도를 봤고 결과는 거의 같다.</li>
     <li><b>배관 수송 지연 없음.</b> 펌프 → 플레넘 고압 배관 2개(각 약 0.60 m³)는 아직 넣지 않았다. 자연순환에서는 수십 초 지연이 된다.</li>
-    <li><b>배관-저온풀 열교환 없음.</b> ANL은 성층된 저온풀과의 열교환으로 저압 플레넘이 몇 K 낮아졌다고 봤다.</li>
+    <li><b>배관-저온풀 열교환 없음.</b> 실측 저압 플레넘 −2.3 K를 못 맞추는 원인 후보다(위 실측 비교).</li>
     <li><b>85 / 15 고정.</b> 저유량에서 실제 비율은 바뀔 수 있다(노심 팀원의 채널 모델이 오면 정해진다).</li>
   </ul></div>
 </section>
 
 <section id="result">
-  <h2>SHRT-17 결과</h2>
-  <figure class="card"><img src="도면/lower_plenum_shrt17.svg" alt="하부 플레넘 온도"><figcaption>고압(파랑)은 펌프 흡입 온도(회색)를 수십 초 늦게 따라가고, 저압(보라)은 유량이 작아 수백 초 늦게 따라간다. 연파랑은 저온풀을 완전 혼합으로 둔 경우: 흡입 온도가 내려가 반대 방향이다. 전체 변화가 2 K 이내라 노심 쪽 영향은 작다.</figcaption></figure>
-  <div class="callout" style="margin-top:14px"><b>실측 비교는 아직 못 했다.</b> SHRT-17 고압/저압 입구 플레넘 열전대 값은 갖고 있는 논문 그림에 없다. IAEA 벤치마크 보고서(TECDOC-1819)에 측정값이 있다(아래 남은 일).</div>
+  <h2>실측 비교 <span class="tag">SHRT-17 고압/저압 입구 플레넘</span></h2>
+  <p class="lead">ANL/NSE-22/11 (2022) 그림 5.4의 실측선을 PDF 벡터에서 그대로 뽑았다(<code>실측/SHRT17_inlet_plena_ANL22.csv</code>, 10 s 중앙값). 고압 플레넘은 열전대 3개 평균, 저압은 1개다(ANL 2.3.3.1절: 플레넘 안 온도는 위치에 따라 달라지지 않았다).</p>
+  <figure class="card"><img src="도면/lower_plenum_shrt17.svg" alt="입구 플레넘 온도 변화 실측 비교"><figcaption>t = 0 대비 온도 변화. 점(고압)과 네모(저압)가 실측, 실선이 기준 계산(혼합 저온풀), 점선이 성층 저온풀 계산. 실측 기준값은 0~30 s 평균(한 점은 잡음이 0.5 K 넘게 튐). 절대값은 계산이 실측보다 약 1.8 K 높다(t = 0 정상상태에서 IHX가 57.29 MW를 빼도록 맞춘 결과, 루트 README 참고).</figcaption></figure>
+  <div class="card tbl" style="margin-top:14px"><table>
+    <tr><th></th><th>고압 900 s 변화 [K]</th><th>저압 900 s 변화 [K]</th><th>고압 RMSE [K]</th><th>저압 RMSE [K]</th></tr>
+    <tr><td>실측 (840~890 s 평균)</td><td>−0.26</td><td>−2.31</td><td></td><td></td></tr>
+    <tr class="hl"><td>기준 (혼합 저온풀)</td><td>−0.78</td><td>−0.43</td><td>0.61</td><td>1.02</td></tr>
+    <tr><td>성층 저온풀 D 1e-3</td><td>+1.36</td><td>+0.98</td><td>1.05</td><td>1.57</td></tr>
+  </table></div>
+  <div class="grid two" style="margin-top:14px">
+    <div class="callout ok"><b>고압 플레넘은 맞는다.</b> 실측은 900 s 동안 거의 일정(−0.3 K), 계산은 −0.8 K로 RMSE 0.61 K, 실측 잡음(약 ±0.5 K) 수준이다. ANL도 "저온풀이 커서 펌프 흡입 온도가 거의 일정"이라고 설명한다.</div>
+    <div class="callout"><b>저압 플레넘 −2.3 K는 못 맞춘다.</b> 원인 후보: 저압 배관은 펌프에서 나와 4.3 m 높이까지 올라갔다 −1.3 m까지 내려가는 약 15 m 관이다(ANL 표 4.16). 유량이 0.3~1 kg/s로 작아 관 안에 오래 머물며 저온풀 아래쪽 차가운 소듐과 열을 주고받는다. 이 배관-저온풀 열교환은 아직 없다.</div>
+  </div>
 </section>
 
 <section id="check">
@@ -163,22 +173,24 @@ f = 0.85 (고압 몫),  ṁ = 펌프 유량 − 누설</div>
 
 <section id="sens">
   <h2>민감도</h2>
-  <p class="lead"><code>python components/upper_plenum/스크립트/plena_pool_study.py</code> (17케이스, 결과 <code>components/upper_plenum/plena_pool_결과.csv</code>).</p>
+  <p class="lead"><code>python components/upper_plenum/스크립트/plena_pool_study.py</code> (18케이스, 결과 <code>components/upper_plenum/plena_pool_결과.csv</code>).</p>
   <div class="card tbl"><table>
-    <tr><th>케이스</th><th>고압 900 s [°C]</th><th>저압 900 s [°C]</th><th>흡입 900 s [°C]</th><th>w2 900 s [kg/s]</th><th>RMSE w2 60~900</th><th>노심 위 RMSE [K]</th></tr>
-    <tr class="hl"><td>기준 (고압 0.53, 저압 0.72 m³)</td><td>354.88</td><td>354.50</td><td>354.93</td><td>6.34</td><td>1.11</td><td>10.5</td></tr>
-    <tr><td>부피 0 (예전)</td><td>354.93</td><td>354.93</td><td>354.93</td><td>6.34</td><td>1.11</td><td>10.4</td></tr>
-    <tr><td>부피 ×2</td><td>354.82</td><td>354.20</td><td>354.93</td><td>6.33</td><td>1.11</td><td>10.5</td></tr>
-    <tr><td>저온풀 완전 혼합</td><td>352.73</td><td>353.09</td><td>352.66</td><td>6.31</td><td>1.11</td><td>11.0</td></tr>
+    <tr><th>케이스</th><th>고압 변화 900 s [K]</th><th>저압 변화 900 s [K]</th><th>고압 RMSE [K]</th><th>저압 RMSE [K]</th><th>w2 900 s [kg/s]</th><th>노심 위 RMSE [K]</th></tr>
+    <tr class="hl"><td>기준 (고압 0.53, 저압 0.72 m³, 혼합 풀)</td><td>−0.78</td><td>−0.43</td><td>0.61</td><td>1.02</td><td>6.31</td><td>11.0</td></tr>
+    <tr><td>부피 0 (예전)</td><td>−0.85</td><td>−0.85</td><td>0.61</td><td>0.83</td><td>6.31</td><td>11.0</td></tr>
+    <tr><td>부피 ×1.47 (ANL 2022: 0.72 / 1.13 m³ 근처)</td><td>−0.75</td><td>−0.33</td><td>0.61</td><td>1.05</td><td>6.31</td><td>11.0</td></tr>
+    <tr><td>부피 ×2</td><td>−0.71</td><td>−0.26</td><td>0.61</td><td>1.07</td><td>6.31</td><td>11.0</td></tr>
+    <tr><td>저온풀 성층 (D 1e-3)</td><td>+1.36</td><td>+0.98</td><td>1.05</td><td>1.57</td><td>6.34</td><td>10.5</td></tr>
+    <tr><td>저온풀 성층 (D 1e-1)</td><td>−0.57</td><td>−0.22</td><td>0.68</td><td>1.14</td><td>6.31</td><td>10.9</td></tr>
   </table></div>
-  <div class="callout ok" style="margin-top:14px"><b>부피를 0~2배로 바꿔도 유량, 노심 위 온도는 거의 그대로</b>(0.01 kg/s, 0.1 K). 입구 온도 변화 자체가 2 K 이내라서다. 부피 불확실성(±30 %)은 결과에 문제가 되지 않는다. 플레넘 온도 자체는 저온풀 모델(성층/혼합)에 더 민감하다.</div>
+  <div class="callout ok" style="margin-top:14px"><b>부피를 0~2배로 바꿔도 유량, 노심 위 온도는 거의 그대로</b>(0.01 kg/s, 0.1 K). 입구 온도 변화 자체가 2 K 이내라서다. 부피 불확실성(±30 %)은 결과에 문제가 되지 않는다. 플레넘 온도는 저온풀 모델에 더 민감하다: 성층 저온풀이면 실측과 반대로 오른다.</div>
 </section>
 
 <section id="next">
   <h2>남은 일</h2>
   <div class="card"><ul class="tight">
-    <li><b>IAEA-TECDOC-1819</b>의 고압/저압 입구 플레넘 측정값과 비교.</li>
-    <li>고압 배관 수송 지연, 배관-저온풀 열교환 (측정값과 차이가 크면).</li>
+    <li><b>저압 배관-저온풀 열교환</b>: 저압 플레넘 −2.3 K를 설명하는지 확인.</li>
+    <li>SHRT-45R 입구 플레넘 실측(ANL 2022에는 그림 없음, IAEA-TECDOC-1819에 있음)과 비교.</li>
     <li>노심 팀원의 다채널 노심이 오면 T_HP, T_LP를 채널별로 넘기기.</li>
   </ul></div>
   <div class="card tbl" style="margin-top:14px"><table class="left">
@@ -190,6 +202,6 @@ f = 0.85 (고압 몫),  ṁ = 펌프 유량 − 누설</div>
 </section>
 
 </main>
-<footer>기준 자료: ANL-ARC-226 Rev.1 (2012) 2장, 5.2.3절, 6장. 2026-12-10 작성.</footer>
+<footer>기준 자료: ANL-ARC-226 Rev.1 (2012) 2장, 5.2.3절, 6장, Sumner, ANL/NSE-22/11 (2022) 2.3.3절, 그림 5.4, 표 4.14, 4.16. 2026-12-10 작성.</footer>
 </body>
 </html>

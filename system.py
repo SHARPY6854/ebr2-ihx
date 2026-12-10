@@ -55,13 +55,15 @@ def build_components(test: str, upper_mode: str = "two_zone", upper_wall_h: floa
 
 
 class PrimarySystem:
-    def __init__(self, test: str = "SHRT17", flow_model: str = "momentum", pool_model: str = "stratified",
+    def __init__(self, test: str = "SHRT17", flow_model: str = "momentum", pool_model: str = "mixed",
                  pool_D_eff: float = 1e-3, upper_mode: str = "two_zone", upper_wall_h: float = 0.0,
                  lower_volume_scale: float = 1.0, **loop_kwargs) -> None:
         if test != "SHRT17":
             raise NotImplementedError("뼈대는 SHRT-17만 준비됨 (SHRT-45R 위치별 유량표 추가 필요)")
         self.c = build_components(test, upper_mode, upper_wall_h, lower_volume_scale)
-        # 저온풀: stratified (층 모델, 기본) / mixed (완전 혼합, 비교용)
+        # 저온풀: mixed (완전 혼합, 기본) / stratified (24층 성층, 민감도용)
+        # SHRT-17 입구 플레넘 실측(ANL/NSE-22/11 그림 5.4)과 비교하면 완전 혼합이 가장 잘 맞는다
+        # (고압 플레넘 변화 RMSE 0.77 K, 성층 D 1e-3은 1.36 K: 흡입 온도가 실측과 반대로 오름).
         self.pool = (StratifiedPool(T_POOL_SPEC_K, D_eff_m2_s=pool_D_eff) if pool_model == "stratified"
                      else ColdPool(T_POOL_SPEC_K))
         self.c["cold_pool"] = self.pool
@@ -175,9 +177,10 @@ def main() -> None:
     ap.add_argument("--test", default="SHRT17")
     ap.add_argument("--t-end", type=float, default=900.0)
     ap.add_argument("--flow", default="momentum", choices=["momentum", "prescribed"])
+    ap.add_argument("--pool", default="mixed", choices=["mixed", "stratified"])
     args = ap.parse_args()
 
-    sysm = PrimarySystem(args.test, flow_model=args.flow)
+    sysm = PrimarySystem(args.test, flow_model=args.flow, pool_model=args.pool)
     n_iter = sysm.init_steady()
     s = sysm.state
     m0 = sysm.flows(sysm.flow.pump_flow(0.0))

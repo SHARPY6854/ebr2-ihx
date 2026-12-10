@@ -83,7 +83,7 @@
   <div class="wrap">
     <div class="eyebrow">SMR 안전해석 팀프로젝트 / 상부 플레넘 파트</div>
     <h1>EBR-II 상부 플레넘 결과 정리</h1>
-    <p>노심 출구와 Z-pipe 사이 2.67 m³를 완전 혼합 탱크 2개로 풀었다. SHRT-17 노심 위 온도 실측과 RMSE 10.5 K (체적 없던 예전 32 K), 펌프 정지 직후 유량도 실측에 가까워졌다.</p>
+    <p>노심 출구와 Z-pipe 사이 2.67 m³를 완전 혼합 탱크 2개로 풀었다. SHRT-17 노심 위 온도 실측과 RMSE 11.0 K (체적 없던 예전 32 K), Z-pipe 입구 최대값은 ANL 2022 계산과 2 K 차이, 펌프 정지 직후 유량도 실측에 가까워졌다.</p>
   </div>
 </header>
 
@@ -104,7 +104,7 @@
   <h2>한 줄 요약</h2>
   <p class="lead">노심에서 나온 뜨거운 소듐은 바로 Z-pipe로 가지 않고, 노심 위 플레넘(약 2.7 m³)에 잠깐 머물며 섞인다. 이 "머무는 시간"을 넣었더니 노심 위 온도가 실측과 맞고, 펌프 정지 직후 유량도 실측에 가까워졌다.</p>
   <div class="grid kpis">
-    <div class="card kpi"><div class="label">노심 위 온도 vs 실측</div><div class="value">10.5 <small>K</small></div><div class="note">20~900 s RMSE. 체적 없던 예전 모델 32.2 K</div></div>
+    <div class="card kpi"><div class="label">노심 위 온도 vs 실측</div><div class="value">11.0 <small>K</small></div><div class="note">20~900 s RMSE. 체적 없던 예전 모델 32.2 K</div></div>
     <div class="card kpi"><div class="label">펌프 #2 유량 60~900 s</div><div class="value">1.11 <small>kg/s</small></div><div class="note">RMSE. 예전 1.85. 60~100 s 유량 6~7 → 4.1~4.3 (실측 3.4~3.5)</div></div>
     <div class="card kpi"><div class="label">부피</div><div class="value">2.67 <small>m³</small></div><div class="note">구역 A 1.11 + 구역 B 1.56. 정격 유량에서 5 s, 자연순환 12 kg/s에서 190 s 머문다</div></div>
     <div class="card kpi"><div class="label">자체 검산</div><div class="value">7 / 7</div><div class="note">부피, 정상상태, 해석해, 에너지 보존 2건, 극한, 역류 <span class="badge b-ok">모두 통과</span></div></div>
@@ -161,18 +161,22 @@ T_B   → Z-pipe 입구</div>
 <section id="data">
   <h2>실측 비교 <span class="tag">SHRT-17 노심 위 온도, 펌프 #2 유량</span></h2>
   <p class="lead">실측 "core outlet"은 노심 위 열전대(Sumner &amp; Moisseytsev 2015, 그림 6 왼쪽)를 판독한 값이다(<code>실측/SHRT17_core_outlet_판독.csv</code>). 노심 집합체 출구 바로 위라 구역 A 온도와 비교한다.</p>
-  <figure class="card"><img src="도면/upper_plenum_shrt17.svg" alt="상부 플레넘 실측 비교"><figcaption>왼쪽: 실측(점), 구역 A(빨강), 구역 B = Z-pipe 입구(주황), 노심 출구(회색 점선, 노심 열용량 없음), 예전 Z-pipe 입구(연회색, 체적 없음). 오른쪽: 펌프 #2 유량. 체적을 넣으니 60~200 s 유량이 실측 쪽으로 내려왔다.</figcaption></figure>
+  <figure class="card"><img src="도면/upper_plenum_shrt17.svg" alt="상부 플레넘 실측 비교"><figcaption>왼쪽: 실측(점), 구역 A(빨강), 구역 B = Z-pipe 입구(주황), ANL SAS4A/SASSYS-1 2022의 Z-pipe 입구 계산값(보라 점선, 그림 5.4에서 벡터 추출), 노심 출구(회색 점선, 노심 열용량 없음), 예전 Z-pipe 입구(연회색, 체적 없음). 오른쪽: 펌프 #2 유량. 체적을 넣으니 60~200 s 유량이 실측 쪽으로 내려왔다.</figcaption></figure>
   <div class="card tbl" style="margin-top:14px"><table>
     <tr><th>시각</th><th>실측 [°C]</th><th>구역 A [°C]</th><th>차이 [K]</th><th>설명</th></tr>
     <tr><td>100 s</td><td>468.1</td><td>460.0</td><td>−8.1</td><td style="text-align:left">상승 구간, 약간 늦음</td></tr>
     <tr class="hl"><td>125 s</td><td>470.9</td><td>469.1</td><td>−1.8</td><td style="text-align:left">실측 최대 시점</td></tr>
     <tr><td>150 s</td><td>469.1</td><td>472.9</td><td>+3.8</td><td style="text-align:left">계산 최대 473 °C (실측 최대 471)</td></tr>
-    <tr><td>300 s</td><td>447.9</td><td>435.2</td><td>−12.7</td><td style="text-align:left">계산이 더 빨리 식음</td></tr>
-    <tr><td>895 s</td><td>411.1</td><td>400.5</td><td>−10.6</td><td style="text-align:left">후반 10 K 낮음</td></tr>
+    <tr><td>300 s</td><td>447.9</td><td>435.0</td><td>−12.9</td><td style="text-align:left">계산이 더 빨리 식음</td></tr>
+    <tr><td>895 s</td><td>411.1</td><td>398.9</td><td>−12.2</td><td style="text-align:left">후반 12 K 낮음</td></tr>
   </table></div>
   <div class="grid two" style="margin-top:14px">
     <div class="callout ok"><b>최대값과 시점이 맞는다.</b> 체적이 없던 예전에는 50 s 무렵 514 °C로 튀었다. 2구역 모델은 150 s에 473 °C로 실측(125 s, 471 °C)과 가깝다.</div>
-    <div class="callout"><b>후반이 10 K 낮다.</b> 원인 후보: (1) 노심 열용량이 없어 노심 출구가 너무 빨리 식는다(노심 팀원 부분), (2) 후반 유량이 실측보다 약 0.7 kg/s 많아 더 식는다, (3) 열성층이 없다. 상부 플레넘만 고쳐서 해결할 문제는 아니다.</div>
+    <div class="callout"><b>후반이 12 K 낮다.</b> 원인 후보: (1) 노심 열용량이 없어 노심 출구가 너무 빨리 식는다(노심 팀원 부분. ANL 노심 출구 계산은 후반 실측과 거의 같다), (2) 후반 유량이 실측보다 약 0.7 kg/s 많아 더 식는다, (3) 열성층이 없다. 상부 플레넘만 고쳐서 해결할 문제는 아니다.</div>
+  </div>
+  <div class="grid two" style="margin-top:14px">
+    <div class="callout ok"><b>ANL 계산과 비교 (코드 대 코드).</b> ANL SAS4A/SASSYS-1 (ANL/NSE-22/11, 2022)도 상부 플레넘을 2.67 m³ 혼합 부피로 둔다. ANL의 Z-pipe 입구는 250 s에 442.7 °C가 최대, 우리 구역 B는 270 s에 444.7 °C로 최대값 2 K, 시점 20 s 차이다. 600 s 이후에는 ANL이 10~14 K 높은데, ANL 노심은 열용량이 있어 노심 출구가 덜 식기 때문이다.</div>
+    <div class="callout"><b>실측 "core outlet"이 무엇인가.</b> ANL 2022 2.3.3절: SHRT-17에는 Z-pipe 입구 열전대 기록이 없고, 기록된 "core outlet"은 집합체 출구 열전대 여러 개를 섞은 값으로 판단된다(배플판 안쪽 소듐). 그래서 노심 바로 위 구역 A와 비교하는 것이 맞다. 상부 플레넘 안에는 8개 열전대 탐침(14열 위)도 있었지만 공개 자료에는 없다.</div>
   </div>
 </section>
 
@@ -192,17 +196,17 @@ T_B   → Z-pipe 입구</div>
 
 <section id="sens">
   <h2>민감도 <span class="tag">SHRT-17 계통 계산</span></h2>
-  <p class="lead"><code>python components/upper_plenum/스크립트/plena_pool_study.py</code> (17케이스, 결과 <code>components/upper_plenum/plena_pool_결과.csv</code>). 나머지 부품은 기준 그대로.</p>
+  <p class="lead"><code>python components/upper_plenum/스크립트/plena_pool_study.py</code> (18케이스, 결과 <code>components/upper_plenum/plena_pool_결과.csv</code>). 나머지 부품은 기준 그대로.</p>
   <div class="card tbl"><table>
     <tr><th>케이스</th><th>구역 A RMSE [K]</th><th>구역 A 최대 [°C]</th><th>Z-pipe 입구 150 s [°C]</th><th>w2 60 s</th><th>w2 100 s</th><th>RMSE 60~900</th><th>RMSE 400~900</th></tr>
-    <tr class="hl"><td>기준: 2구역 (A 1.11 + B 1.56 m³)</td><td>10.5</td><td>473.1</td><td>421.4</td><td>4.32</td><td>4.06</td><td>1.11</td><td>0.88</td></tr>
+    <tr class="hl"><td>기준: 2구역 (A 1.11 + B 1.56 m³)</td><td>11.0</td><td>473.1</td><td>421.5</td><td>4.32</td><td>4.06</td><td>1.11</td><td>0.87</td></tr>
     <tr><td>예전: 체적 없음, 혼합 풀</td><td>32.2</td><td>513.9</td><td>442.0</td><td>6.05</td><td>7.17</td><td>1.85</td><td>0.47</td></tr>
-    <tr><td>상부만 2구역 (하부 없음, 혼합 풀)</td><td>11.0</td><td>473.1</td><td>421.5</td><td>4.32</td><td>4.06</td><td>1.11</td><td>0.87</td></tr>
-    <tr><td>1구역 (같은 부피 2.67 m³)</td><td>21.3</td><td>452.4</td><td>435.8</td><td>4.57</td><td>4.49</td><td>1.13</td><td>0.79</td></tr>
-    <tr><td>부피 ×0.5</td><td>19.8</td><td>491.4</td><td>461.6</td><td>4.57</td><td>4.51</td><td>1.29</td><td>0.61</td></tr>
-    <tr><td>부피 ×1.5</td><td>13.7</td><td>458.0</td><td>410.9</td><td>4.43</td><td>4.11</td><td>1.03</td><td>1.04</td></tr>
-    <tr><td>벽 열용량 h 50 W/m²K</td><td>10.6</td><td>472.7</td><td>422.9</td><td>4.33</td><td>4.07</td><td>1.13</td><td>0.90</td></tr>
-    <tr><td>벽 열용량 h 700 W/m²K (ANL SHRT-45R 값)</td><td>10.9</td><td>469.7</td><td>430.3</td><td>4.43</td><td>4.24</td><td>1.16</td><td>0.93</td></tr>
+    <tr><td>상부만 2구역 (하부 없음)</td><td>11.0</td><td>473.1</td><td>421.5</td><td>4.32</td><td>4.06</td><td>1.11</td><td>0.87</td></tr>
+    <tr><td>1구역 (같은 부피 2.67 m³)</td><td>21.4</td><td>452.4</td><td>435.9</td><td>4.57</td><td>4.50</td><td>1.13</td><td>0.78</td></tr>
+    <tr><td>부피 ×0.5</td><td>20.1</td><td>491.4</td><td>461.7</td><td>4.57</td><td>4.51</td><td>1.29</td><td>0.59</td></tr>
+    <tr><td>부피 ×1.5</td><td>14.1</td><td>458.0</td><td>410.9</td><td>4.43</td><td>4.11</td><td>1.03</td><td>1.03</td></tr>
+    <tr><td>벽 열용량 h 50 W/m²K</td><td>11.1</td><td>472.7</td><td>423.0</td><td>4.33</td><td>4.08</td><td>1.13</td><td>0.89</td></tr>
+    <tr><td>벽 열용량 h 700 W/m²K (ANL SHRT-45R 값)</td><td>11.4</td><td>469.7</td><td>430.4</td><td>4.43</td><td>4.24</td><td>1.16</td><td>0.92</td></tr>
   </table>
   <p style="font-size:13px;color:var(--sub);margin:10px 0 0">w2는 펌프 #2 유량 [kg/s], RMSE는 실측 대비 [kg/s]. 실측 60 s 3.5, 100 s 3.4 kg/s.</p></div>
   <div class="grid two" style="margin-top:14px">
@@ -214,7 +218,7 @@ T_B   → Z-pipe 입구</div>
 <section id="next">
   <h2>한계와 남은 일</h2>
   <div class="card"><ul class="tight">
-    <li><b>열성층.</b> ANL은 SHRT-45R에서 상부 플레넘 성층이 중요하다고 봤다. 지금은 2구역 혼합. 필요하면 구역 A를 위/아래로 나누는 방법이 있다.</li>
+    <li><b>열성층.</b> ANL 2022도 SHRT-17 60~400 s 유량을 0.5~1 kg/s 크게 계산하고 원인을 상부 플레넘 성층으로 봤다(우리도 같은 구간이 크다). 지금은 2구역 혼합. 필요하면 구역 B를 위/아래로 나눠 Z-pipe 입구가 아래쪽 차가운 소듐을 빨게 하는 방법이 있다.</li>
     <li><b>노심 열용량</b>이 들어오면(노심 팀원) 노심 출구의 50 s 튐이 줄어 이 비교를 다시 본다.</li>
     <li><b>SHRT-45R</b>은 같은 모델로 다시 돌려 볼 예정.</li>
   </ul></div>
@@ -229,6 +233,6 @@ T_B   → Z-pipe 입구</div>
 </section>
 
 </main>
-<footer>기준 자료: ANL-ARC-226 Rev.1 (2012) 5.2.4절, Sumner &amp; Moisseytsev (NURETH-16, 2015). 2026-12-10 작성.</footer>
+<footer>기준 자료: ANL-ARC-226 Rev.1 (2012) 5.2.4절, Sumner &amp; Moisseytsev (NURETH-16, 2015), Sumner, ANL/NSE-22/11 (2022). 2026-12-10 작성.</footer>
 </body>
 </html>

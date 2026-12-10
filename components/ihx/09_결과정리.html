@@ -230,13 +230,13 @@
 <section id="gridsens">
   <h2>노드 민감도 <span class="tag">N = 10 ~ 320</span></h2>
   <p class="lead">층 수를 바꿔 두 가지로 봤다. 단독(정상상태)에서는 열량이 바뀌고, 계통 결합(과도)에서는 노심 출력이 열량을 정하므로 온도가 바뀐다.</p>
-  <figure class="card"><img src="도면/ihx_node_sensitivity.svg" alt="IHX 노드 민감도"><figcaption>왼쪽: 단독 정상상태 열량. 층을 2배로 늘릴 때마다 오차가 절반(1차 정확도), N = 80은 수렴값(ε-NTU 해석해 57.49 MW)과 0.6 % 차이. 오른쪽: 계통 결합 과도(루프 운동량 유량, 상부 플레넘, 성층 저온풀)에서 IHX 1차 출구 온도. 차이는 자연순환으로 넘어가는 50~200 s에 몰려 있다.</figcaption></figure>
+  <figure class="card"><img src="도면/ihx_node_sensitivity.svg" alt="IHX 노드 민감도"><figcaption>왼쪽: 단독 정상상태 열량. 층을 2배로 늘릴 때마다 오차가 절반(1차 정확도), N = 80은 수렴값(ε-NTU 해석해 57.49 MW)과 0.6 % 차이. 오른쪽: 계통 결합 과도(루프 운동량 유량, 상부/하부 플레넘)에서 IHX 1차 출구 온도. 차이는 자연순환으로 넘어가는 50~200 s에 몰려 있다.</figcaption></figure>
   <div class="card tbl" style="margin-top:14px"><table>
     <tr><th>N</th><th>t = 0 저온풀 [°C]</th><th>1차 출구 60 s</th><th>100 s</th><th>300 s</th><th>600 s</th><th>900 s</th><th>펌프 #2 900 s [kg/s]</th></tr>
-    <tr><td>20</td><td>356.92</td><td>317.73</td><td>306.13</td><td>301.50</td><td>299.23</td><td>292.97</td><td>6.27</td></tr>
-    <tr><td>40</td><td>354.61</td><td>309.28</td><td>302.39</td><td>300.57</td><td>299.11</td><td>292.63</td><td>6.31</td></tr>
-    <tr class="hl"><td>80 (기본)</td><td>353.52</td><td>304.76</td><td>301.26</td><td>300.43</td><td>299.08</td><td>292.45</td><td>6.34</td></tr>
-    <tr><td>160</td><td>352.99</td><td>302.76</td><td>301.02</td><td>300.40</td><td>299.06</td><td>292.36</td><td>6.35</td></tr>
+    <tr><td>20</td><td>356.92</td><td>317.73</td><td>306.14</td><td>301.50</td><td>299.23</td><td>292.97</td><td>6.25</td></tr>
+    <tr><td>40</td><td>354.61</td><td>309.28</td><td>302.39</td><td>300.58</td><td>299.11</td><td>292.63</td><td>6.29</td></tr>
+    <tr class="hl"><td>80 (기본)</td><td>353.52</td><td>304.76</td><td>301.26</td><td>300.43</td><td>299.08</td><td>292.45</td><td>6.31</td></tr>
+    <tr><td>160</td><td>352.99</td><td>302.76</td><td>301.02</td><td>300.40</td><td>299.06</td><td>292.36</td><td>6.32</td></tr>
   </table>
   <p style="font-size:13px;color:var(--sub);margin:10px 0 0">계통 결합에서는 IHX가 노심 출력 57.3 MW를 빼야 하므로, 층이 굵어 열전달이 약하게 계산되면 저온풀(노심 입구) 온도가 올라간다(사양서 351.56 °C보다 N = 20은 5.4 K, N = 80은 2.0 K 높음). N = 80과 160의 차이는 t = 0 저온풀 0.5 K, 60 s 1차 출구 2.0 K, 300 s 이후 0.1 K 이하다. 계산 시간은 N에 비례하고, N = 80 계통 900 s 계산이 약 3초다.</p></div>
 </section>

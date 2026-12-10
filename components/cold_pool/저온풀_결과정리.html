@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EBR-II 저온풀 결과 정리</title>
-<meta name="claude:search" content="EBR-II 1차 탱크 저온풀 24층 성층 모델 결과 정리. 탱크 형상, 층 단면적, 부력 플룸, 세로 흐름, 확산, 대류 조정, SHRT-17 높이별 온도와 펌프 흡입 온도, 완전 혼합 비교, D_eff와 층 수 민감도, 자체 검산.">
+<meta name="claude:search" content="EBR-II 1차 탱크 저온풀 모델 결과 정리. 완전 혼합(기준)과 24층 성층 모델, 탱크 형상, 부력 플룸, 세로 흐름, 확산, 대류 조정, SHRT-17 입구 플레넘 실측 비교(ANL 2022), D_eff와 층 수 민감도, 자체 검산.">
 <style>
   :root {
     --bg: #f6f7f9; --card: #ffffff; --ink: #111827; --sub: #4b5563; --mute: #6b7280;
@@ -83,15 +83,15 @@
   <div class="wrap">
     <div class="eyebrow">SMR 안전해석 팀프로젝트 / 저온풀 파트</div>
     <h1>EBR-II 저온풀 결과 정리</h1>
-    <p>저온풀을 높이 방향 24층으로 나눠, 펌프 정지 뒤 차가운 IHX 출구 소듐이 바닥에 쌓이는 성층을 풀었다. 900 s에 위아래 16 K 차이, 흡입 온도는 완전 혼합보다 2 K 높다. 유량 영향은 0.03 kg/s 이내.</p>
+    <p>저온풀을 완전 혼합과 24층 성층 두 가지로 만들고, SHRT-17 입구 플레넘 실측(ANL 2022)과 비교했다. 실측은 펌프 흡입 온도가 거의 일정했고 완전 혼합이 가장 잘 맞아(RMSE 0.61 K) 기준으로 정했다. 성층 모델은 흡입 온도를 1.4 K 올려 실측과 반대였다.</p>
   </div>
 </header>
 
 <nav><div class="wrap">
   <a href="#summary">요약</a>
-  <a href="#why">왜 필요</a>
+  <a href="#why">두 모델</a>
   <a href="#model">모델</a>
-  <a href="#result">SHRT-17</a>
+  <a href="#data">실측 비교</a>
   <a href="#check">검산</a>
   <a href="#sens">민감도</a>
   <a href="#next">남은 일</a>
@@ -101,36 +101,40 @@
 
 <section id="summary">
   <h2>한 줄 요약</h2>
-  <p class="lead">저온풀(약 330 m³)을 높이 방향 24층으로 나눴다. 펌프 정지 뒤 IHX에서 나오는 차가운 소듐은 바닥으로 가라앉고, 펌프는 3.7 m 높이에서 빨아들이므로, 완전 혼합으로 볼 때와 흡입 온도가 달라진다.</p>
+  <p class="lead">저온풀(약 330 m³)은 펌프가 빨아들이는 온도, 곧 노심 입구 온도를 정한다. 한 덩어리로 섞는 모델과 높이 24층으로 나눈 성층 모델을 둘 다 만들었고, SHRT-17 입구 플레넘 실측과 비교해 <b>완전 혼합을 기준</b>으로 정했다.</p>
   <div class="grid kpis">
-    <div class="card kpi"><div class="label">900 s 높이별 온도차</div><div class="value">16.3 <small>K</small></div><div class="note">위 356.04, 바닥 339.79 °C</div></div>
-    <div class="card kpi"><div class="label">900 s 흡입 온도</div><div class="value">354.93 <small>°C</small></div><div class="note">완전 혼합이면 352.66 °C (차이 2.3 K)</div></div>
-    <div class="card kpi"><div class="label">유량에 주는 영향</div><div class="value">≤ 0.03 <small>kg/s</small></div><div class="note">D를 0 ~ 0.1로 바꿔도, 혼합으로 바꿔도</div></div>
+    <div class="card kpi"><div class="label">기준 모델</div><div class="value">완전 혼합</div><div class="note">328.6 m³. 성층 24층은 민감도 옵션</div></div>
+    <div class="card kpi"><div class="label">흡입 온도 변화 vs 실측</div><div class="value">0.61 <small>K</small></div><div class="note">고압 플레넘 RMSE. 성층(D 1e-3)은 1.05 K</div></div>
+    <div class="card kpi"><div class="label">유량에 주는 영향</div><div class="value">≤ 0.03 <small>kg/s</small></div><div class="note">혼합이든 성층이든, D를 0 ~ 0.1로 바꿔도</div></div>
     <div class="card kpi"><div class="label">자체 검산</div><div class="value">10 / 10</div><div class="note">형상, 에너지 보존, 가라앉음, 안정, 대류 조정, 혼합 극한 <span class="badge b-ok">모두 통과</span></div></div>
   </div>
 </section>
 
 <section id="why">
-  <h2>왜 필요한가</h2>
+  <h2>두 모델을 만든 이유</h2>
   <div class="grid two">
-    <div class="callout"><b>예전에는 한 덩어리.</b> 340 m³ 전체를 섞인 한 온도로 봤다(ANL SAS4A Phase 1/2 모델도 같음). 그런데 Phase 2 참가자들은 펌프 정지 뒤 저온풀이 층을 이룬다는 것을 보였고, 이것이 펌프 흡입 온도(= 노심 입구 온도)를 바꾼다.</div>
-    <div class="callout"><b>Z-pipe도 높이별로 바깥 온도가 다르다.</b> Z-pipe는 1.2 ~ 5.5 m를 지나가며 저온풀로 열을 잃는다. 층 모델이면 칸마다 그 높이의 층 온도를 바깥 온도로 쓰고, 잃은 열도 그 높이의 층에 넣는다.</div>
+    <div class="callout"><b>완전 혼합.</b> 340 m³ 전체를 한 온도로 본다. ANL SAS4A Phase 1/2 모델과 같다. ANL 2022 모델은 IHX 아래 109.9 m³를 따로 떼어 2개 부피로 나눴다(위 220.3 m³가 IHX 출구를 받고 펌프에 공급, 둘 사이 7.9 kg/s 섞임).</div>
+    <div class="callout"><b>성층.</b> Phase 2 참가자들은 펌프 정지 뒤 저온풀이 층을 이룬다고 봤다. IHX 출구(2.34 m)의 차가운 소듐이 가라앉고, 펌프는 3.7 m에서 빨아들이므로 흡입 온도가 달라질 수 있다. Z-pipe가 지나가는 높이별 바깥 온도도 달라진다.</div>
   </div>
 </section>
 
 <section id="model">
-  <h2>모델과 노드 <span class="tag">24층 1차원 성층</span></h2>
-  <figure class="card"><img src="도면/cold_pool_nodalization.svg" alt="저온풀 노드 구조"><figcaption>탱크 바닥 −2.16 m부터 자유 표면 5.48 m까지 24층(층당 0.32 m). 층 단면적은 탱크 단면에서 원자로 용기/차폐체, IHX, 펌프가 차지하는 면적을 뺀 값. 오른쪽 점은 흐름이 들고 나는 높이.</figcaption></figure>
+  <h2>모델과 노드 <span class="tag">성층 옵션: 24층 1차원</span></h2>
+  <figure class="card"><img src="도면/cold_pool_nodalization.svg" alt="저온풀 노드 구조"><figcaption>탱크 바닥 −2.16 m부터 자유 표면 5.48 m까지 24층(층당 0.32 m). 층 단면적은 탱크 단면에서 원자로 용기/차폐체, IHX, 펌프가 차지하는 면적을 뺀 값. 오른쪽 점은 흐름이 들고 나는 높이. 완전 혼합 모델은 같은 형상의 전체 부피를 한 덩어리로 본다.</figcaption></figure>
   <div class="grid steps" style="margin-top:14px">
     <div class="card step"><div class="n">1</div><h3>들어오는 흐름 놓기</h3><p>IHX 출구, 누설 4곳이 각자 높이에서 들어온다. 주변보다 차가우면 가라앉고 뜨거우면 떠올라, 같은 온도의 층에 놓인다 (부력 플룸, 주변 흡입 무시).</p></div>
     <div class="card step"><div class="n">2</div><h3>세로 흐름</h3><p>들어온 양과 펌프가 빨아가는 양(흡입층)이 맞도록 층 사이 세로 유량을 정하고, 상류 차분으로 열을 옮긴다.</p></div>
-    <div class="card step"><div class="n">3</div><h3>층 사이 혼합</h3><p>유효 확산계수 D_eff (기본 1e-3 m²/s). 제트, 대류 혼합을 한 숫자로 묶었다. 근거 자료가 없어 0 ~ 0.1로 민감도를 봤다.</p></div>
+    <div class="card step"><div class="n">3</div><h3>층 사이 혼합</h3><p>유효 확산계수 D_eff. 제트, 대류 혼합을 한 숫자로 묶었다. 0 ~ 0.1 m²/s로 민감도를 봤다.</p></div>
     <div class="card step"><div class="n">4</div><h3>대류 조정</h3><p>위층이 아래층보다 차가우면(불안정) 그 층들을 바로 섞는다. 후방 오일러 + 세 대각 행렬이라 시간간격에 안정.</p></div>
   </div>
   <div class="grid two" style="margin-top:14px">
     <div class="card">
-      <h3>식 (층 i)</h3>
-      <div class="eq">ρ V_i c_p dT_i/dt
+      <h3>식</h3>
+      <div class="eq">완전 혼합:
+  M c_p dT/dt = Σ ṁ_in c_p (T_in − T) + Q_Z-pipe
+
+성층, 층 i:
+ρ V_i c_p dT_i/dt
   = Σ ṁ_in c_p (T_in − T_i)     플룸이 놓인 층
   − 세로 흐름                    상류 차분
   + ρ c_p D_eff A ΔT/Δz         위아래 층
@@ -140,22 +144,23 @@
     <div class="card tbl"><table class="left">
       <tr><th>항목</th><th>값</th><th>근거</th></tr>
       <tr><td>탱크</td><td>안지름 7.925 m, 바닥 −2.161 m, 덮개 5.827 m</td><td>5.2.1절</td></tr>
-      <tr><td>풀 부피</td><td>328.6 m³ = 소듐 340.7 − 부품 안 12 (추정)</td><td>90,000 gal</td></tr>
+      <tr><td>풀 부피</td><td>328.6 m³ = 소듐 340.7 − 부품 안 12 (추정). ANL 2022: 220.3 + 109.9 = 330.2 m³</td><td>90,000 gal</td></tr>
       <tr><td>원자로 용기 + 차폐체</td><td>반지름 1.797 m, −1.551 ~ 2.531 m</td><td>5.2.5절</td></tr>
       <tr><td>IHX, 펌프</td><td>IHX 지름 1.346 m (1.559 m 위), 펌프 반지름 0.343 m × 2 (3.446 m 위)</td><td>5.2.7절</td></tr>
       <tr><td>들어오는 높이</td><td>IHX 출구 2.34, 덮개 누설 2.531, IHX 입구 누설 4.939, 펌프-플레넘 누설 3.446, 노심 우회 −0.75 m</td><td>5.2, 5.3절</td></tr>
-      <tr><td>펌프 흡입</td><td>3.694 m (18층, 3.57 ~ 3.89 m)</td><td>5.2.7절</td></tr>
+      <tr><td>펌프 흡입</td><td>3.694 m (18층, 3.57 ~ 3.89 m)</td><td>5.2.7절, ANL 2022 표 4.16</td></tr>
     </table></div>
   </div>
-  <div class="callout" style="margin-top:14px"><b>루프 부력도 바뀐다.</b> 성층이면 IHX 출구(2.34 m)에서 펌프 흡입(3.694 m)까지 풀 기둥 밀도가 흡입 온도와 달라, 루프 운동량에 − Σ (ρ_층 − ρ_흡입) g Δz 를 더한다. 완전 혼합이면 0이다.</div>
+  <div class="callout" style="margin-top:14px"><b>루프 부력.</b> 성층이면 IHX 출구(2.34 m)에서 펌프 흡입(3.694 m)까지 풀 기둥 밀도가 흡입 온도와 달라, 루프 운동량에 − Σ (ρ_층 − ρ_흡입) g Δz 를 더한다. 완전 혼합이면 0이다.</div>
 </section>
 
-<section id="result">
-  <h2>SHRT-17 결과</h2>
-  <figure class="card"><img src="도면/cold_pool_shrt17.svg" alt="저온풀 높이별 온도와 흡입 온도"><figcaption>왼쪽: 높이별 층 온도. 0 s는 모두 같고(가정), 펌프 정지 뒤 IHX 출구의 차가운 소듐(약 300 °C)이 바닥에 쌓여 900 s에 바닥이 340 °C까지 내려간다. 흡입구 위는 뜨거운 누설과 Z-pipe 열손실로 천천히 데워진다. 오른쪽: 흡입 온도. 완전 혼합(검정)은 내려가고, 성층(빨강 등)은 오른다. D가 크면 완전 혼합 쪽으로 간다.</figcaption></figure>
+<section id="data">
+  <h2>실측 비교 <span class="tag">SHRT-17 입구 플레넘 = 펌프 흡입 온도</span></h2>
+  <p class="lead">저온풀 자체 온도는 SHRT-17 공개 자료에 없다. 대신 펌프가 빤 소듐이 바로 들어가는 입구 플레넘 온도가 있다(ANL/NSE-22/11 그림 5.4, PDF 벡터에서 추출). 고압 플레넘은 수십 초 늦게 흡입 온도를 따라가므로 흡입 온도의 대리값으로 쓴다.</p>
+  <figure class="card"><img src="도면/cold_pool_shrt17.svg" alt="저온풀 높이별 온도와 흡입 온도 실측 비교"><figcaption>왼쪽: 성층 모델(D 1e-3)의 높이별 층 온도. 펌프 정지 뒤 IHX 출구의 차가운 소듐이 바닥에 쌓여 900 s에 바닥이 340 °C까지 내려간다. 흡입구 위는 Z-pipe 열손실과 뜨거운 누설로 데워진다. 오른쪽: 고압 플레넘 온도 변화. 실측(회색 점)은 거의 일정하다. 완전 혼합(검정)과 D 0.1(초록)은 실측 범위 안, D 1e-3 이하(빨강, 보라, 주황)는 실측과 반대로 오른다.</figcaption></figure>
   <div class="grid two" style="margin-top:14px">
-    <div class="callout ok"><b>방향은 물리적으로 맞다.</b> 차가운 소듐이 흡입구(3.7 m)보다 아래로 가라앉으니 펌프는 위쪽의 따뜻한 소듐을 빤다. 그래서 흡입 온도가 혼합 모델보다 2 K 높다.</div>
-    <div class="callout"><b>t = 0 가정의 부작용.</b> 시작을 균일 온도로 두고, 탱크 벽, 덮개로 빠지는 열이 없어(사양서 모델에 없음) 정상운전 중에도 흡입구 위층이 천천히 데워진다. 900 s 흡입 온도 상승(+1.4 K) 중 일부는 이 때문일 수 있다.</div>
+    <div class="callout ok"><b>완전 혼합이 가장 잘 맞는다.</b> 고압 플레넘 변화 RMSE: 완전 혼합 0.61 K, 성층 D 0.1 0.68 K, D 1e-3 1.05 K. D를 키울수록(섞일수록) 실측에 가까워진다. 그래서 기준을 완전 혼합으로 정했다.</div>
+    <div class="callout"><b>성층 모델이 틀린 이유 (추정).</b> 들어온 흐름이 주변을 빨아들이지 않고(주변 흡입 무시) 같은 온도 층으로 바로 간다고 둬서, 차가운 IHX 출구가 통째로 바닥으로 빠진다. 그 결과 흡입층에는 데우는 열(Z-pipe 열손실, 누설)만 남는다. 실제로는 IHX 출구 흐름이 주변과 섞인다. 측정 위치 문제도 있다: ANL은 IHX 출구 열전대가 저유량에서 위아래로 갈라지는 흐름을 못 잡았다고 했다.</div>
   </div>
 </section>
 
@@ -174,47 +179,47 @@
     <tr><td>아래에서 가열하면 섞임</td><td>대류 조정 3,400회</td><td><span class="badge b-ok">통과</span></td></tr>
     <tr><td>혼합이 아주 크면 = 완전 혼합</td><td>층 모델 624.222 K, 완전 혼합 624.222 K</td><td><span class="badge b-ok">통과</span></td></tr>
   </table>
-  <p style="font-size:13px;color:var(--sub);margin:10px 0 0">에너지 차이 0.1~0.3 %는 물성이 온도에 따라 바뀌는 것과 플룸 배치를 층 단위로 하는 데서 온다.</p></div>
+  <p style="font-size:13px;color:var(--sub);margin:10px 0 0">에너지 차이 0.1~0.3 %는 물성이 온도에 따라 바뀌는 것과 플룸 배치를 층 단위로 하는 데서 온다. 검산은 코드가 식을 맞게 푸는지 보는 것이고, 모델 가정이 맞는지는 위 실측 비교가 본다.</p></div>
 </section>
 
 <section id="sens">
   <h2>민감도와 노드 수</h2>
-  <p class="lead"><code>python components/upper_plenum/스크립트/plena_pool_study.py</code> (17케이스, 결과 <code>components/upper_plenum/plena_pool_결과.csv</code>).</p>
+  <p class="lead"><code>python components/upper_plenum/스크립트/plena_pool_study.py</code> (18케이스, 결과 <code>components/upper_plenum/plena_pool_결과.csv</code>).</p>
   <div class="card tbl"><table>
-    <tr><th>케이스</th><th>흡입 900 s [°C]</th><th>맨 위 [°C]</th><th>바닥 [°C]</th><th>w2 900 s [kg/s]</th><th>RMSE 60~900</th><th>RMSE 400~900</th></tr>
-    <tr class="hl"><td>기준: 24층, D 1e-3 m²/s</td><td>354.93</td><td>356.04</td><td>339.79</td><td>6.34</td><td>1.11</td><td>0.88</td></tr>
-    <tr><td>완전 혼합 (예전, ANL Phase 1/2와 같음)</td><td>352.66</td><td>–</td><td>–</td><td>6.31</td><td>1.11</td><td>0.87</td></tr>
-    <tr><td>D 0 (확산 없음)</td><td>354.75</td><td>358.07</td><td>324.15</td><td>6.34</td><td>1.11</td><td>0.88</td></tr>
-    <tr><td>D 1e-2</td><td>354.35</td><td>354.69</td><td>348.27</td><td>6.33</td><td>1.11</td><td>0.88</td></tr>
-    <tr><td>D 1e-1</td><td>352.87</td><td>352.92</td><td>352.07</td><td>6.31</td><td>1.11</td><td>0.88</td></tr>
-    <tr><td>12층</td><td>354.91</td><td>356.17</td><td>341.51</td><td>6.34</td><td>1.11</td><td>0.88</td></tr>
-    <tr><td>48층</td><td>354.95</td><td>355.99</td><td>338.80</td><td>6.34</td><td>1.11</td><td>0.88</td></tr>
-    <tr><td>시간간격 절반</td><td>354.93</td><td>356.04</td><td>339.79</td><td>6.34</td><td>1.11</td><td>0.88</td></tr>
-  </table></div>
+    <tr><th>케이스</th><th>고압 변화 900 s [K]</th><th>고압 RMSE [K]</th><th>저압 RMSE [K]</th><th>맨 위 900 s [°C]</th><th>바닥 900 s [°C]</th><th>w2 900 s [kg/s]</th><th>RMSE w2 60~900</th></tr>
+    <tr class="hl"><td>기준: 완전 혼합</td><td>−0.78</td><td>0.61</td><td>1.02</td><td>–</td><td>–</td><td>6.31</td><td>1.11</td></tr>
+    <tr><td>성층 24층, D 0</td><td>+1.19</td><td>0.99</td><td>1.53</td><td>358.07</td><td>324.15</td><td>6.34</td><td>1.11</td></tr>
+    <tr><td>성층 24층, D 1e-3</td><td>+1.36</td><td>1.05</td><td>1.57</td><td>356.04</td><td>339.79</td><td>6.34</td><td>1.11</td></tr>
+    <tr><td>성층 24층, D 1e-2</td><td>+0.86</td><td>1.08</td><td>1.57</td><td>354.69</td><td>348.27</td><td>6.33</td><td>1.11</td></tr>
+    <tr><td>성층 24층, D 1e-1</td><td>−0.57</td><td>0.68</td><td>1.14</td><td>352.92</td><td>352.07</td><td>6.31</td><td>1.11</td></tr>
+    <tr><td>성층 12층, D 1e-3</td><td>+1.34</td><td>1.04</td><td>1.56</td><td>356.17</td><td>341.51</td><td>6.34</td><td>1.11</td></tr>
+    <tr><td>성층 48층, D 1e-3</td><td>+1.38</td><td>1.07</td><td>1.58</td><td>355.99</td><td>338.80</td><td>6.34</td><td>1.11</td></tr>
+  </table>
+  <p style="font-size:13px;color:var(--sub);margin:10px 0 0">실측 고압 변화 −0.26 K, 저압 −2.31 K (840~890 s). 맨 위/바닥은 성층 모델만.</p></div>
   <div class="grid two" style="margin-top:14px">
-    <div class="callout ok"><b>노드 수:</b> 12 / 24 / 48층에서 흡입 온도 차이 0.04 K, 유량 차이 0.01 kg/s 이내. 바닥 온도만 1~3 K 차이(앞면이 날카로운 곳). 24층이면 충분하다.</div>
-    <div class="callout"><b>D_eff가 가장 큰 불확실성.</b> 0 ~ 0.01에서는 흡입 온도가 비슷하지만(354.4 ~ 354.9 °C), 0.1이면 거의 완전 혼합이 된다. 측정값으로 정해야 한다(SHRT-45R 저온풀 열전대 트리).</div>
+    <div class="callout ok"><b>성층 노드 수:</b> 12 / 24 / 48층에서 흡입 온도 차이 0.04 K, 유량 차이 0.01 kg/s 이내. 바닥 온도만 1~3 K 차이.</div>
+    <div class="callout"><b>유량, 노심 위 온도에는 영향이 없다</b>(0.03 kg/s, 0.6 K 이내). 저온풀 선택은 노심 입구 온도 1~2 K에만 영향을 준다.</div>
   </div>
 </section>
 
 <section id="next">
   <h2>한계와 남은 일</h2>
   <div class="card"><ul class="tight">
-    <li><b>D_eff 근거.</b> SHRT-45R F/G 열전대 트리(저온풀 높이별 온도) 측정값으로 맞춰야 한다. 지금은 민감도로만 보인다.</li>
-    <li><b>t = 0 성층.</b> 실제 정상운전 저온풀도 층이 있을 수 있다. 측정값이 있으면 초기 분포로 쓴다.</li>
-    <li><b>탱크 벽, 덮개 열손실</b>, 저압 배관과의 열교환은 없다.</li>
-    <li><b>플룸 주변 흡입(entrainment)</b>을 무시해 성층이 실제보다 날카로울 수 있다.</li>
+    <li><b>저압 플레넘 −2.3 K.</b> 혼합이든 성층이든 못 맞춘다. 저압 배관(약 15 m, 풀 바닥 근처까지 내려감)과 풀 아래쪽 사이 열교환이 원인 후보다.</li>
+    <li><b>성층 실측.</b> 저온풀 높이별 열전대 탐침 2개(각 32점, 23 cm 간격)는 SHRT-45R 때만 있었고, 측정값은 공개 자료에 없다(ANL 2022 2.3.3.5절). IAEA-TECDOC-1819에 있으면 성층 모델을 다시 볼 수 있다.</li>
+    <li><b>플룸 주변 흡입</b>을 넣으면 성층 모델이 혼합 쪽으로 간다. 필요하면 ANL 2022처럼 위/아래 2부피 모델도 쉽게 만들 수 있다.</li>
+    <li><b>탱크 벽, 덮개 열손실</b>은 없다 (사양서 모델에도 없음).</li>
   </ul></div>
   <div class="card tbl" style="margin-top:14px"><table class="left">
     <tr><th>파일</th><th>내용</th></tr>
-    <tr><td><code>cold_pool.py</code></td><td><code>ColdPool</code> (완전 혼합), <code>StratifiedPool(T, n_layers, D_eff_m2_s)</code>, 형상 함수, 자체 검산</td></tr>
-    <tr><td><code>../upper_plenum/스크립트/plena_pool_study.py</code></td><td>민감도, 그림</td></tr>
-    <tr><td><code>../../system.py</code></td><td><code>PrimarySystem(test, pool_model="stratified"|"mixed", pool_D_eff=1e-3)</code></td></tr>
-    <tr><td><code>../zpipe/zpipe.py</code></td><td><code>T_ambient_cells</code> (칸별 바깥 온도), <code>heat_to_pool_by_height()</code></td></tr>
+    <tr><td><code>cold_pool.py</code></td><td><code>ColdPool</code> (완전 혼합, 기준), <code>StratifiedPool(T, n_layers, D_eff_m2_s)</code>, 형상 함수, 자체 검산</td></tr>
+    <tr><td><code>../upper_plenum/스크립트/plena_pool_study.py</code></td><td>민감도, 실측 비교, 그림</td></tr>
+    <tr><td><code>../../실측/SHRT17_inlet_plena_ANL22.csv</code></td><td>입구 플레넘 실측 (ANL 2022 그림 5.4 벡터 추출, <code>실측/스크립트/extract_anl_vector.py</code>)</td></tr>
+    <tr><td><code>../../system.py</code></td><td><code>PrimarySystem(test, pool_model="mixed"|"stratified", pool_D_eff=1e-3)</code>, <code>python system.py --pool stratified</code></td></tr>
   </table></div>
 </section>
 
 </main>
-<footer>기준 자료: ANL-ARC-226 Rev.1 (2012) 5.2.1, 5.2.5, 5.2.7절, Sumner &amp; Moisseytsev (NURETH-16, 2015). 2026-12-10 작성.</footer>
+<footer>기준 자료: ANL-ARC-226 Rev.1 (2012) 5.2.1, 5.2.5, 5.2.7절, Sumner, ANL/NSE-22/11 (2022) 2.3.3절, 4.2절, 그림 5.4, Sumner &amp; Moisseytsev (NURETH-16, 2015). 2026-12-10 작성.</footer>
 </body>
 </html>
