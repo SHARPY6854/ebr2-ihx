@@ -149,8 +149,8 @@ class ZPipe:
 
     def __init__(self, parts_per_region: int = 2, heat_loss: bool = True, structure_heat_capacity: bool = True,
                  ann_k_factor: float = 1.0, h_out_W_m2K: float = None, k_plenum_exit: float = K_PLENUM_EXIT) -> None:
-        if parts_per_region not in (1, 2, 4):
-            raise ValueError("parts_per_region는 1, 2, 4 (9/18/36칸)")
+        if int(parts_per_region) != parts_per_region or parts_per_region < 1:
+            raise ValueError("parts_per_region는 1 이상의 정수 (1/2/4/8 -> 9/18/36/72칸)")
         L = region_lengths()
         self.cells: List[Cell] = []
         s = 0.0

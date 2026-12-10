@@ -13,7 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def main() -> None:
     out_svg = os.path.join(ROOT, "도면", "ihx_nodalization.svg")
-    w, h = 880, 660
+    w, h = 940, 660
 
     lines: list[str] = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" font-family="sans-serif">',
@@ -79,13 +79,13 @@ def main() -> None:
         # 열 제목
         '  <text x="255" y="118" text-anchor="middle" font-size="12" font-weight="bold" fill="#b91c1c">1차측 (쉘측 나트륨, 하향류)</text>',
         '  <text x="440" y="118" text-anchor="middle" font-size="12" font-weight="bold" fill="#374151">304SS 전열관 벽 (3,026본)</text>',
-        '  <text x="622" y="118" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d4ed8">2차측 (튜브측 나트륨, 상향류)</text>',
+        '  <text x="622" y="124" text-anchor="middle" font-size="12" font-weight="bold" fill="#1d4ed8" style="paint-order:stroke" stroke="#fff" stroke-width="5">2차측 (튜브측 나트륨, 상향류)</text>',
     ])
 
     # Z-pipe 유입 화살표 -> j = 1
     lines.extend([
         '  <line x1="118" y1="198" x2="183" y2="198" stroke="#dc2626" stroke-width="2.5" marker-end="url(#arrRed)"/>',
-        '  <text x="118" y="189" font-size="11" font-weight="bold" fill="#b91c1c">Z-pipe 옆문 유입</text>',
+        '  <text x="112" y="170" font-size="11" font-weight="bold" fill="#b91c1c">Z-pipe 옆문 유입</text>',
         '  <text x="118" y="213" font-size="10" fill="#991b1b">T1_in, mdot1</text>',
     ])
 
@@ -149,8 +149,8 @@ def main() -> None:
     # 1차측 저온풀 배출 화살표
     lines.extend([
         '  <line x1="190" y1="492" x2="120" y2="492" stroke="#0284c7" stroke-width="2.5" marker-end="url(#arrBlue)"/>',
-        '  <text x="118" y="481" font-size="11" font-weight="bold" fill="#0369a1">하단 옆창 배출</text>',
-        '  <text x="118" y="507" font-size="10" fill="#075985">저온풀 T1_out = T1,80</text>',
+        '  <text x="112" y="462" font-size="11" font-weight="bold" fill="#0369a1">하단 옆창 배출</text>',
+        '  <text x="112" y="532" font-size="10" fill="#075985">저온풀로 T1_out = T1,80</text>',
     ])
 
     # 하부 2차측 입구 플레넘
