@@ -138,14 +138,17 @@ class Panel:
                  f'<text x="{self.l}" y="{self.t-7}" font-size="11" fill="{SUB}">{ylab}</text>')
 
     def line(self, xs, ys, color, width=2.0, dash=None, gap=None):
-        segs, cur = [], []
+        segs, cur, xp = [], [], None
         for x, y in zip(xs, ys):
-            if math.isnan(y) or not (self.x0 <= x <= self.x1) or (gap and gap[0] < x < gap[1]):
+            jump = gap is not None and xp is not None and x - xp > gap   # 기록이 빈 구간은 잇지 않는다
+            if jump or math.isnan(y) or not (self.x0 <= x <= self.x1) or not (self.y0 <= y <= self.y1):
                 if cur:
                     segs.append(cur)
                 cur = []
-                continue
-            y = min(max(y, self.y0), self.y1)
+                if not jump and (math.isnan(y) or not (self.x0 <= x <= self.x1) or not (self.y0 <= y <= self.y1)):
+                    xp = x
+                    continue
+            xp = x
             cur.append(f"{self.fx(x):.1f},{self.fy(y):.1f}")
         if cur:
             segs.append(cur)
@@ -179,9 +182,7 @@ def fig_power(base, P):
     q.frame(range(0, 901, 300), range(0, 9, 2), "시간 [s]", "출력 [MW], 확대", "60 s 이후 확대")
     q.line(P["time_s"], P["P_total_meas_MW"], MEAS, 1.6, "5 3")
     q.line([r["t"] for r in base], [r["P_core_W"] / 1e6 for r in base], HOT, 2.0)
-    q.line(P["time_s"], P["P_total_pred_MW"], ANL, 1.6, "2 3")
-    legend(o, 420, 100, [("실측 총출력 (ANL 그림 5.10)", MEAS, "5 3"), ("우리 계산에 넣은 값 (t = 0을 60.0 MW로)", HOT, None),
-                         ("ANL 점동특성 계산 (참고)", ANL, "2 3")])
+    legend(o, 380, 100, [("실측 총출력 (ANL 그림 5.10)", MEAS, "5 3"), ("우리 계산에 넣은 값 (t = 0을 60.0 MW로)", HOT, None)])
     save("shrt45r_power.svg", 1040, 380, "".join(o))
 
 
@@ -214,7 +215,7 @@ def fig_zpipe(cases, Z):
     styles = [(HOT, None, 2.2), (WARN, "6 3", 1.8), ("#0891b2", "6 3", 1.8)]
     for (lab, rows), (col, dash, wd) in zip(cases, styles):
         p.line([r["t"] for r in rows], [r["T_zpipe_in_K"] for r in rows], col, wd, dash)
-    p.line(Z["time_s"], Z["T_zpipe_inlet_meas_K"], MEAS, 1.8, "5 3", gap=GAP)
+    p.line(Z["time_s"], Z["T_zpipe_inlet_meas_K"], MEAS, 1.8, "5 3", gap=30.0)
     legend(o, 640, 110, [("실측 (ANL 그림 5.20)", MEAS, "5 3"), ("ANL 계산 (노심 열용량 포함)", ANL, "2 3")]
            + [(lab, col, dash) for (lab, _), (col, dash, _) in zip(cases, styles)])
     save("shrt45r_zpipe_inlet.svg", 1040, 430, "".join(o))

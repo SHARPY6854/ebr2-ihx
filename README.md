@@ -35,9 +35,9 @@ components/
 |---|---|---|---|
 | IHX | `ihx.py`: 80층 대향류 (1차, 벽, 2차), SAS4A 물성, Mikityuk/Seban 상관식 | **완료**, SHRT-17 정상상태 −0.2 % | Phase 2 실측 입력으로 단독 검증 |
 | Z-pipe | `zpipe.py`: 18칸 × (소듐, 이중관 구조물), 저온풀로 열손실, 마찰/곡관/중력, 칸별 높이 | **완료**, 자체 검산 14항목, 민감도 (`components/zpipe/README.md`) | 역류 |
-| 펌프 | `pump.py`: 팀원 수두 모델(사양서 식 3.1~3.7) + 회전수 CSV, EM 펌프 | **완료**, 정격점, 정지 회전자 검산 | SHRT-45R EM 펌프 연결 확인 |
+| 펌프 | `pump.py`: 팀원 수두 모델(사양서 식 3.1~3.7) + 회전수 CSV, EM 펌프 | **완료**, 정격점, 정지 회전자 검산, SHRT-45R EM 펌프 유량 증가 재현 | |
 | 루프 운동량 | `loop_momentum.py`: 펌프 2분기 + 공통 루프, 후방 오일러, 부력 | **완료**, 자체 검산 11항목, 펌프 #2 실측 비교 (`components/loop_momentum/README.md`) | 노심 담당 압력손실로 교체 |
-| 노심 | 사양서 출력 시간표 + 열수지 (열용량 없음), 봉다발 마찰 Cheng-Todreas | 임시 | 연료/피복관 열용량, SHRT-45R 점동특성 |
+| 노심 | 출력 시간표 + 열수지 (열용량 없음), 봉다발 마찰 Cheng-Todreas. SHRT-45R은 실측 총출력 경계조건 | 임시 | 연료/피복관 열용량 (SHRT-45R 처음 1분 Z-pipe 입구 +59 K의 원인), 점동특성 |
 | 상부 플레넘 | `upper_plenum.py`: 완전 혼합 탱크 2개 직렬 (A 1.11 + B 1.56 m³), 벽 열용량 선택 | **완료**, 자체 검산 7항목, 노심 위 온도 실측 RMSE 11.0 K, Z-pipe 입구 최대값 ANL 2022 계산과 2 K | 열성층 |
 | 하부 플레넘 | `lower_plenum.py`: 고압(85 %) 0.53, 저압(15 %) 0.72 m³ 혼합 탱크 | **완료**, 자체 검산 5항목, 고압 플레넘 실측 변화 RMSE 0.61 K | 저압 배관-저온풀 열교환 (저압 실측 −2.3 K) |
 | 저온풀 | `cold_pool.py`: 완전 혼합(기준) + 24층 성층 옵션 (부력 플룸, 세로 흐름, 확산, 대류 조정) | **완료**, 자체 검산 10항목, 입구 플레넘 실측으로 혼합 선택 | 성층 실측(SHRT-45R 탐침)이 생기면 다시 보기 |
@@ -51,11 +51,14 @@ components/
 - `components/upper_plenum/상부플레넘_결과정리.html`
 - `components/lower_plenum/하부플레넘_결과정리.html`
 - `components/cold_pool/저온풀_결과정리.html`
+- `결과/SHRT45R_결과정리.html` (계통 전체, SHRT-45R 실측 비교)
 
 ## 실행
 
 ```bash
 python system.py                                  # 계통 결합 계산 (SHRT-17, 0~900 s) -> 결과/system_shrt17.csv
+python system.py --test SHRT45R                   # SHRT-45R (실측 총출력 경계조건) -> 결과/system_shrt45r.csv
+python 결과/스크립트/shrt45r_validation.py         # SHRT-45R 실측 비교, 민감도, 그림
 python components/ihx/ihx.py                      # IHX 단독 검산 7항목
 python -m components.zpipe.zpipe                  # Z-pipe 단독 검산 14항목
 python -m components.loop_momentum.loop_momentum  # 펌프 + 루프 운동량 검산 11항목
