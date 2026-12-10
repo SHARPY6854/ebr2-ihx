@@ -36,7 +36,7 @@ from components.loop_momentum.loop_momentum import PrescribedFlow  # noqa: E402
 from components.lower_plenum.lower_plenum import LowerPlenum  # noqa: E402
 from components.pump.pump import Pump  # noqa: E402
 from components.upper_plenum.upper_plenum import UpperPlenum  # noqa: E402
-from components.zpipe.zpipe_adiabatic import ZPipeAdiabatic  # noqa: E402
+from components.zpipe.zpipe import ZPipe  # noqa: E402
 
 T_POOL_SPEC_K = f_to_k(664.8)  # 사양서 SHRT-17 노심 입구 351.56 °C (표 3.1.1.1, p.9)
 
@@ -48,7 +48,7 @@ def build_components(test: str) -> Dict[str, object]:
         "lower_plenum": LowerPlenum(),
         "core": Core(test),
         "upper_plenum": UpperPlenum(),
-        "zpipe": ZPipeAdiabatic(),
+        "zpipe": ZPipe(),
         "ihx": IHXComponent(test),
     }
 
@@ -77,12 +77,14 @@ class PrimarySystem:
         T_lp = run("lower_plenum", T_pump, m["lower_plenum"])
         T_core = run("core", T_lp, m["core_outlet"])
         T_up = run("upper_plenum", T_core, m["core_outlet"])
+        self.c["zpipe"].T_ambient_K = T_pool   # Z-pipe 바깥은 저온풀
         T_z = run("zpipe", T_up, m["ihx_inlet"])
         T_ihx = run("ihx", T_z, m["ihx_outlet"])
 
         ihx_res = self.c["ihx"].last
         self.state = {
-            "T_pool_K": T_pool, "T_core_in_K": T_lp, "T_core_out_K": T_core,
+            "T_pool_K": T_pool, "T_core_in_K": T_lp, "T_core_out_K": T_core, "T_zpipe_in_K": T_up,
+            "Q_zpipe_loss_W": self.c["zpipe"].Q_to_pool_W,
             "T_zpipe_out_K": T_z, "T_ihx1_out_K": T_ihx,
             "T_ihx2_in_K": float(ihx_res["T2_in_K"]), "T_ihx2_out_K": float(ihx_res["T2_out_K"]),
             "Q_ihx_W": float(ihx_res["Q_W"]), "P_core_W": self.c["core"].last_P_W,
@@ -101,7 +103,7 @@ class PrimarySystem:
         m = self.flows(self.flow.pump_flow(0.0))
         T_pool = T_POOL_SPEC_K
         for it in range(1, max_iter + 1):
-            T_ret = ColdPool.mixed_temperature(self._march(T_pool, m, 0.0))
+            T_ret = ColdPool.mixed_temperature(self._march(T_pool, m, 0.0), self.c["zpipe"].Q_to_pool_W)
             if abs(T_ret - T_pool) < tol_K:
                 break
             T_pool = T_ret
@@ -112,7 +114,7 @@ class PrimarySystem:
     def step(self, dt: float, t_new: float) -> None:
         m = self.flows(self.flow.pump_flow(t_new))
         returns = self._march(self.pool.T, m, t_new, dt)
-        self.pool.step(dt, returns)
+        self.pool.step(dt, returns, self.c["zpipe"].Q_to_pool_W)   # Z-pipe 벽으로 빠진 열도 저온풀로
         self.state["T_pool_K"] = self.pool.T
         self.state["mdot_pump_kg_s"] = m["pump_total"]
         self.state["mdot_ihx_kg_s"] = m["ihx_outlet"]
@@ -127,6 +129,8 @@ def record(t: float, s: Dict[str, float]) -> Dict[str, float]:
         "Q_ihx_MW": s["Q_ihx_W"] / 1e6,
         "T_pool_C": k_to_c(s["T_pool_K"]),
         "T_core_out_C": k_to_c(s["T_core_out_K"]),
+        "T_zpipe_in_C": k_to_c(s["T_zpipe_in_K"]),
+        "Q_zpipe_loss_MW": s["Q_zpipe_loss_W"] / 1e6,
         "T_ihx1_in_C": k_to_c(s["T_zpipe_out_K"]),
         "T_ihx1_out_C": k_to_c(s["T_ihx1_out_K"]),
         "T_ihx2_in_C": k_to_c(s["T_ihx2_in_K"]),
@@ -148,7 +152,8 @@ def main() -> None:
     print(f"[t = 0 정상상태] 저온풀 온도 맞춤 {n_iter}회 반복")
     print(f"  노심 출력 {s['P_core_W']/1e6:.2f} MW / IHX 열량 {s['Q_ihx_W']/1e6:.2f} MW")
     print(f"  저온풀(노심 입구) {k_to_c(s['T_pool_K']):.2f} °C  (사양서 351.56 °C)")
-    print(f"  노심 출구 = IHX 1차 입구 {k_to_c(s['T_core_out_K']):.2f} °C  (IHX 단독 계산 450.39 °C)")
+    print(f"  노심 출구 {k_to_c(s['T_core_out_K']):.2f} °C -> Z-pipe 출구 = IHX 1차 입구 {k_to_c(s['T_zpipe_out_K']):.2f} °C "
+          f"(Z-pipe 열손실 {s['Q_zpipe_loss_W']/1e6:.2f} MW)")
     print(f"  IHX 1차 출구 {k_to_c(s['T_ihx1_out_K']):.2f} °C, 2차 출구 {k_to_c(s['T_ihx2_out_K']):.2f} °C")
     print(f"  펌프 {m0['pump_total']:.1f} kg/s, 노심 {m0['core_outlet']:.1f}, Z-pipe {m0['ihx_inlet']:.1f}, "
           f"IHX 번들 {m0['ihx_outlet']:.1f} kg/s")

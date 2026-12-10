@@ -4,3 +4,9 @@ __pycache__/
 
 # 팀원이 준 원본 중 공개하지 않을 자료
 components/zpipe/팀원_원본/Z-pipe.pdf
+
+# 원본 사양서, 논문, 팀 내부 자료 (공개 저장소에 올리지 않음)
+보고서/Benchmark Specifications and Data Requirements.pdf
+보고서/Briggs*.pdf
+보고서/SIMULATIONS OF THE EBR-II TESTS*.pdf
+펌프/
