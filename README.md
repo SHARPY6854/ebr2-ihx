@@ -34,13 +34,20 @@ components/
 | 부품 | 지금 쓰는 모델 | 상태 | 바꿀 것 |
 |---|---|---|---|
 | IHX | `ihx.py`: 80층 대향류 (1차, 벽, 2차), SAS4A 물성, Mikityuk/Seban 상관식 | **완료**, SHRT-17 정상상태 −0.2 % | Phase 2 실측 입력으로 단독 검증 |
-| Z-pipe | `zpipe.py`: 18칸 × (소듐, 이중관 구조물), 저온풀로 열손실, 마찰/곡관/중력, 칸별 높이 | **완료**, 자체 검산 14항목, 민감도 (`components/zpipe/README.md`) | 역류, 루프 운동량에 수력값 연결 |
+| Z-pipe | `zpipe.py`: 18칸 × (소듐, 이중관 구조물), 저온풀로 열손실, 마찰/곡관/중력, 칸별 높이 | **완료**, 자체 검산 14항목, 민감도 (`components/zpipe/README.md`) | 역류 |
 | 펌프 | `pump.py`: 팀원 수두 모델(사양서 식 3.1~3.7) + 회전수 CSV, EM 펌프 | **완료**, 정격점, 정지 회전자 검산 | SHRT-45R EM 펌프 연결 확인 |
 | 루프 운동량 | `loop_momentum.py`: 펌프 2분기 + 공통 루프, 후방 오일러, 부력 | **완료**, 자체 검산 11항목, 펌프 #2 실측 비교 (`components/loop_momentum/README.md`) | 노심 담당 압력손실로 교체 |
 | 노심 | 사양서 출력 시간표 + 열수지 (열용량 없음), 봉다발 마찰 Cheng-Todreas | 임시 | 연료/피복관 열용량, SHRT-45R 점동특성 |
 | 상부 플레넘 | 즉시 완전 혼합 | 임시 | 체적, 열성층 |
 | 하부 플레넘 | 온도 그대로 통과 | 임시 | 체적 |
 | 저온풀 | 340 m³ 완전 혼합 | 임시 | 성층, 부분 혼합 |
+
+## 결과 페이지 (브라우저로 열기)
+
+- `components/ihx/09_결과정리.html`
+- `components/zpipe/Zpipe_결과정리.html`
+- `components/pump/펌프_결과정리.html`
+- `components/loop_momentum/루프운동량_결과정리.html`
 
 ## 실행
 

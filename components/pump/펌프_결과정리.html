@@ -107,7 +107,7 @@
     <div class="card kpi"><div class="label">정격점 (사양서)</div><div class="value">358.5 <small>kPa</small></div><div class="note">250.2 kg/s, 870 rpm에서 한 대 수두</div></div>
     <div class="card kpi"><div class="label">SHRT-17 t = 0 운전점</div><div class="value">299.9 <small>kPa</small></div><div class="note">약 799 rpm, 233 kg/s. 실측 토출압 295.8 kPa와 +1.4 %</div></div>
     <div class="card kpi"><div class="label">펌프 #2 회전수 보정</div><div class="value">×1.044</div><div class="note">CSV 그대로면 수두가 7 % 모자라 정상운전이 성립 안 함</div></div>
-    <div class="card kpi"><div class="label">멈추는 시각</div><div class="value">42 / 51 <small>s</small></div><div class="note">펌프 #1 / #2. 이후 펌프는 흐름을 막는 저항</div></div>
+    <div class="card kpi"><div class="label">멈추는 시각</div><div class="value">42 / 51 <small>s</small></div><div class="note">펌프 #1 / #2가 1~2 rpm으로 사실상 멈춘다. 이후 펌프는 흐름을 막는 저항</div></div>
   </div>
 </section>
 
@@ -115,7 +115,7 @@
   <h2>펌프가 하는 일</h2>
   <p class="lead">EBR-II 1차측에는 기계식 원심 펌프 두 대(#1, #2)가 저온풀 소듐을 빨아 노심으로 밀어 넣는다. 보조 EM(전자기) 펌프는 Z-pipe에 붙어 있지만 SHRT-17에서는 꺼져 있다.</p>
   <div class="grid steps">
-    <div class="card step"><div class="n">입력</div><h3>회전수 s(t)</h3><p>사양서 경계조건 CSV. SHRT-17은 펌프 전원이 끊겨 870 → 0 rpm으로 떨어진다 (#1은 42 s, #2는 51 s에 정지).</p></div>
+    <div class="card step"><div class="n">입력</div><h3>회전수 s(t)</h3><p>사양서 경계조건 CSV. SHRT-17은 펌프 전원이 끊겨 870 rpm에서 1~2 rpm으로 떨어진다 (#1은 42 s, #2는 51 s에 사실상 정지).</p></div>
     <div class="card step"><div class="n">입력</div><h3>유량 w</h3><p>루프 운동량 부품이 매 스텝 넘겨준다. 수두는 유량에 따라서도 바뀐다.</p></div>
     <div class="card step"><div class="n">출력</div><h3>수두 H(s, w)</h3><p>펌프가 만들어주는 압력 상승 [Pa]. 회전 중이면 양수, 멈추면 음수(흐름을 막는 저항).</p></div>
     <div class="card step"><div class="n">선택</div><h3>EM 펌프, 축동력</h3><p>EM 펌프 압력 1.72 kPa × (I / 9000 A). 축동력 발열은 기본 끔.</p></div>
