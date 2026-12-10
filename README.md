@@ -44,6 +44,7 @@ components/
 
 ## 결과 페이지 (브라우저로 열기)
 
+- `결과/노드_전체.html` (계통 전체 노드 구조, 노드 표, 노심 연결 규약)
 - `components/ihx/09_결과정리.html`
 - `components/zpipe/Zpipe_결과정리.html`
 - `components/pump/펌프_결과정리.html`
@@ -59,6 +60,7 @@ components/
 python system.py                                  # 계통 결합 계산 (SHRT-17, 0~900 s) -> 결과/system_shrt17.csv
 python system.py --test SHRT45R                   # SHRT-45R (실측 총출력 경계조건) -> 결과/system_shrt45r.csv
 python 결과/스크립트/shrt45r_validation.py         # SHRT-45R 실측 비교, 민감도, 그림
+python 결과/스크립트/make_node_page.py              # 전체 노드 페이지, 결과/노드표.csv
 python components/ihx/ihx.py                      # IHX 단독 검산 7항목
 python -m components.zpipe.zpipe                  # Z-pipe 단독 검산 14항목
 python -m components.loop_momentum.loop_momentum  # 펌프 + 루프 운동량 검산 11항목
