@@ -28,14 +28,14 @@ PrescribedFlow(예전 임시 모델)는 비교용으로 남긴다.
 import math
 from typing import Callable, Dict, Optional
 
-from components.common import FLOW_GPM_SHRT17, gpm_to_kgs, pump_speed_ratio, rho_na
+from components.common import FLOW_GPM, PUMP_FLOW_GPM, gpm_to_kgs, pump_speed_ratio, rho_na
 from components.ihx.ihx import mu_na
 from components.zpipe.zpipe import friction_factor
 
 G = 9.80665
 
-# 사양서 표 5.3.1.1 (p.129, SHRT-17 펌프별 유량, 800 °F 기준 gpm) -> 233.2 / 232.8 kg/s
-PUMP_FLOW_GPM_SHRT17 = {1: 4352.6, 2: 4346.5}
+# 펌프별 초기 유량은 common.PUMP_FLOW_GPM (SHRT-17 233.2 / 232.8 kg/s, SHRT-45R 240.5 / 240.2 kg/s)
+PUMP_FLOW_GPM_SHRT17 = PUMP_FLOW_GPM["SHRT17"]   # 예전 이름
 
 # 고압 입구 배관 (사양서 5.2.6절 p.118~123, 팀 자료조사 표 6), 펌프 한 대당
 BRANCH_ID_M = 0.30323            # 12" Sch40 내경 (12.75 in - 2 x 0.406 in)
@@ -50,7 +50,7 @@ class PrescribedFlow:
     status = "임시: 회전수 비례 + 4.5 % 하한"
 
     def __init__(self, test: str = "SHRT17", floor_fraction: float = 0.045) -> None:
-        self.mdot0 = gpm_to_kgs(FLOW_GPM_SHRT17["pump_total"])
+        self.mdot0 = gpm_to_kgs(FLOW_GPM[test]["pump_total"])
         self.ratio: Callable[[float], float] = pump_speed_ratio(test)
         self.floor = floor_fraction
 
@@ -63,7 +63,7 @@ class LoopMomentum:
     status = "완료: 펌프 2분기 + 공통 루프, 후방 오일러, 부력 포함"
 
     def __init__(self, pumps, comps: Dict[str, object], frac: Dict[str, float],
-                 rest_linear_below: float = 0.0, branch_k_extra: float = 0.0) -> None:
+                 rest_linear_below: float = 0.0, branch_k_extra: float = 0.0, test: str = "SHRT17") -> None:
         """pumps: PrimaryPumps, comps: system의 부품 사전, frac: 위치별 유량 비율 (펌프 총유량 기준).
         rest_linear_below: 나머지 국부손실을 m < x*m0에서 m에 비례(층류형)로 바꾸는 비율 (민감도용, 기본 0)
         branch_k_extra: 펌프 분기에 더할 국부손실 (민감도용, ANL의 잠긴 회전자 K 3.6 등)"""
@@ -72,7 +72,7 @@ class LoopMomentum:
         self.frac = frac
         self.rest_lin = rest_linear_below
         self.k_extra = branch_k_extra
-        self.w = {1: gpm_to_kgs(PUMP_FLOW_GPM_SHRT17[1]), 2: gpm_to_kgs(PUMP_FLOW_GPM_SHRT17[2])}
+        self.w = {i: gpm_to_kgs(PUMP_FLOW_GPM[test][i]) for i in (1, 2)}
         self.m0 = self.w[1] + self.w[2]
         self.R_rest = 0.0
         self.T_pool = 626.0

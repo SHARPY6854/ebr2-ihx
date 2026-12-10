@@ -15,6 +15,7 @@
 팀원 코드가 오면 아래 build_components()에서 해당 임시 부품만 바꿔 끼운다.
 
 실행: python system.py            (SHRT-17, 0~900 s, 결과는 결과/system_shrt17.csv)
+     python system.py --test SHRT45R (출력은 실측 총출력 경계조건, 결과는 결과/system_shrt45r.csv)
      python system.py --t-end 100
 """
 
@@ -29,7 +30,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 from components.cold_pool.cold_pool import Z_IHX_OUTLET_M, Z_LEAK, ColdPool, StratifiedPool  # noqa: E402
-from components.common import FLOW_GPM_SHRT17, f_to_k, flow_fractions, k_to_c  # noqa: E402
+from components.common import CORE_INLET_F, FLOW_GPM, f_to_k, flow_fractions, k_to_c  # noqa: E402
 from components.core.core import Core  # noqa: E402
 from components.ihx.ihx_component import IHXComponent  # noqa: E402
 from components.loop_momentum.loop_momentum import LoopMomentum, PrescribedFlow  # noqa: E402
@@ -38,7 +39,7 @@ from components.pump.pump import PrimaryPumps  # noqa: E402
 from components.upper_plenum.upper_plenum import UpperPlenum  # noqa: E402
 from components.zpipe.zpipe import ZPipe  # noqa: E402
 
-T_POOL_SPEC_K = f_to_k(664.8)  # 사양서 SHRT-17 노심 입구 351.56 °C (표 3.1.1.1, p.9)
+T_POOL_SPEC_K = f_to_k(CORE_INLET_F["SHRT17"])  # 사양서 SHRT-17 노심 입구 351.56 °C (정상상태 반복의 시작값)
 
 
 def build_components(test: str, upper_mode: str = "two_zone", upper_wall_h: float = 0.0,
@@ -58,18 +59,20 @@ class PrimarySystem:
     def __init__(self, test: str = "SHRT17", flow_model: str = "momentum", pool_model: str = "mixed",
                  pool_D_eff: float = 1e-3, upper_mode: str = "two_zone", upper_wall_h: float = 0.0,
                  lower_volume_scale: float = 1.0, **loop_kwargs) -> None:
-        if test != "SHRT17":
-            raise NotImplementedError("뼈대는 SHRT-17만 준비됨 (SHRT-45R 위치별 유량표 추가 필요)")
+        if test not in FLOW_GPM:
+            raise ValueError(f"시험 이름은 {list(FLOW_GPM)} 중 하나: {test}")
+        self.test = test
+        self.T_pool_spec = f_to_k(CORE_INLET_F[test])
         self.c = build_components(test, upper_mode, upper_wall_h, lower_volume_scale)
         # 저온풀: mixed (완전 혼합, 기본) / stratified (24층 성층, 민감도용)
         # SHRT-17 입구 플레넘 실측(ANL/NSE-22/11 그림 5.4)과 비교하면 완전 혼합이 가장 잘 맞는다
         # (고압 플레넘 변화 RMSE 0.77 K, 성층 D 1e-3은 1.36 K: 흡입 온도가 실측과 반대로 오름).
-        self.pool = (StratifiedPool(T_POOL_SPEC_K, D_eff_m2_s=pool_D_eff) if pool_model == "stratified"
-                     else ColdPool(T_POOL_SPEC_K))
+        self.pool = (StratifiedPool(self.T_pool_spec, D_eff_m2_s=pool_D_eff) if pool_model == "stratified"
+                     else ColdPool(self.T_pool_spec))
         self.c["cold_pool"] = self.pool
-        self.frac = flow_fractions(FLOW_GPM_SHRT17)
+        self.frac = flow_fractions(FLOW_GPM[test])
         # momentum: 펌프 수두 + 손실 + 부력으로 유량 계산 / prescribed: 예전 임시 모델 (회전수 비례)
-        self.flow = (LoopMomentum(self.c["pump"], self.c, self.frac, **loop_kwargs)
+        self.flow = (LoopMomentum(self.c["pump"], self.c, self.frac, test=test, **loop_kwargs)
                      if flow_model == "momentum" else PrescribedFlow(test))
         self.state: Dict[str, float] = {}
 
@@ -115,7 +118,7 @@ class PrimarySystem:
     def init_steady(self, tol_K: float = 1e-6, max_iter: int = 200) -> int:
         """t=0 정상상태: 저온풀 온도를 '돌아오는 흐름의 혼합온도'와 같아질 때까지 맞춘다."""
         m = self.flows(self.flow.pump_flow(0.0))
-        T_pool = T_POOL_SPEC_K
+        T_pool = self.T_pool_spec
         for it in range(1, max_iter + 1):
             T_ret = ColdPool.mixed_temperature(self._march(T_pool, m, 0.0), self.c["zpipe"].Q_to_pool_W)
             if abs(T_ret - T_pool) < tol_K:
@@ -155,6 +158,7 @@ def record(t: float, s: Dict[str, float]) -> Dict[str, float]:
         "buoyancy_kPa": s.get("B_Pa", float("nan")) / 1e3,
         "P_plenum_kPa": s.get("P_plenum_Pa", float("nan")) / 1e3,
         "P_core_MW": s["P_core_W"] / 1e6,
+        "dp_em_kPa": s.get("dp_em_Pa", float("nan")) / 1e3,
         "Q_ihx_MW": s["Q_ihx_W"] / 1e6,
         "T_pool_C": k_to_c(s["T_pool_K"]),
         "T_HP_C": k_to_c(s["T_HP_K"]),
@@ -174,7 +178,7 @@ def record(t: float, s: Dict[str, float]) -> Dict[str, float]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="EBR-II 1차계통 결합 계산 (뼈대)")
-    ap.add_argument("--test", default="SHRT17")
+    ap.add_argument("--test", default="SHRT17", choices=list(FLOW_GPM))
     ap.add_argument("--t-end", type=float, default=900.0)
     ap.add_argument("--flow", default="momentum", choices=["momentum", "prescribed"])
     ap.add_argument("--pool", default="mixed", choices=["mixed", "stratified"])
@@ -187,7 +191,7 @@ def main() -> None:
     print("=" * 72)
     print(f"[t = 0 정상상태] 저온풀 온도 맞춤 {n_iter}회 반복")
     print(f"  노심 출력 {s['P_core_W']/1e6:.2f} MW / IHX 열량 {s['Q_ihx_W']/1e6:.2f} MW")
-    print(f"  저온풀(노심 입구) {k_to_c(s['T_pool_K']):.2f} °C  (사양서 351.56 °C)")
+    print(f"  저온풀(노심 입구) {k_to_c(s['T_pool_K']):.2f} °C  (사양서 {k_to_c(sysm.T_pool_spec):.2f} °C)")
     print(f"  노심 출구 {k_to_c(s['T_core_out_K']):.2f} °C -> Z-pipe 출구 = IHX 1차 입구 {k_to_c(s['T_zpipe_out_K']):.2f} °C "
           f"(Z-pipe 열손실 {s['Q_zpipe_loss_W']/1e6:.2f} MW)")
     print(f"  IHX 1차 출구 {k_to_c(s['T_ihx1_out_K']):.2f} °C, 2차 출구 {k_to_c(s['T_ihx2_out_K']):.2f} °C")
@@ -202,7 +206,7 @@ def main() -> None:
         print(f"  루프 보정: 플레넘 {d['P_plenum_Pa']/1e3:.1f} kPa = 노심 봉다발 {d['dp_core_Pa']/1e3:.1f} + Z-pipe "
               f"{d['dp_zpipe_Pa']/1e3:.1f} + IHX {d['dp_ihx_Pa']/1e3:.1f} + 나머지 {d['dp_rest_Pa']/1e3:.1f} - 부력 "
               f"{d['B_Pa']/1e3:.2f} kPa")
-        print(f"  펌프 #2 회전수 배율 {sysm.c['pump'].speed_scale[2]:.4f} (CSV 초기 764.9 rpm -> "
+        print(f"  펌프 #2 회전수 배율 {sysm.c['pump'].speed_scale[2]:.4f} (CSV 초기 {sysm.c['pump'].csv_speed_rpm(0.0, 2):.1f} rpm -> "
               f"{d['s2_rpm']:.1f} rpm), 나머지 손실계수 {sysm.flow.R_rest:.4f} Pa/(kg/s)^2")
     rows = [record(0.0, s)]
     t = 0.0

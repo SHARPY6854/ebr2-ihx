@@ -42,6 +42,22 @@ FLOW_GPM_SHRT17: Dict[str, float] = {
     "ihx_outlet": 8421.0,     # IHX 출구 = 튜브 번들 유량으로 사용
 }
 
+# 사양서 표 5.3.2.1 (p.130), SHRT-45R 초기 위치별 유량 [gpm]. 비율은 SHRT-17과 같다 (사양서가 같은 누설 비율로 맞춤)
+FLOW_GPM_SHRT45R: Dict[str, float] = {
+    "pump_total": 8971.9,
+    "lower_plenum": 8950.8,
+    "core_outlet": 8766.6,
+    "ihx_inlet": 8703.2,      # Z-pipe 입구 실측 (§5.3.2)
+    "ihx_outlet": 8685.1,     # IHX 입구 누설 18.1 뺀 값
+}
+FLOW_GPM = {"SHRT17": FLOW_GPM_SHRT17, "SHRT45R": FLOW_GPM_SHRT45R}
+
+# 펌프별 초기 유량 [gpm at 800 °F]: SHRT-17 표 5.3.1.1, SHRT-45R 표 5.3.2.1 (p.26)
+PUMP_FLOW_GPM = {"SHRT17": {1: 4352.6, 2: 4346.5}, "SHRT45R": {1: 4489.1, 2: 4482.8}}
+
+# 초기 노심 입구(= 저온풀) 온도 [°F]: 표 3.1.1.1 (p.9), 표 3.2.1.1 (p.24)
+CORE_INLET_F = {"SHRT17": 664.8, "SHRT45R": 650.8}
+
 
 def flow_fractions(table: Dict[str, float]) -> Dict[str, float]:
     """위치별 유량을 펌프 총유량 대비 비율로 바꾼다. 과도 중에도 이 비율을 유지한다고 가정한다."""
@@ -56,7 +72,9 @@ def read_csv_columns(path: str) -> Dict[str, List[float]]:
 
 
 def power_schedule(test: str = "SHRT17") -> Callable[[float], float]:
-    """사양서 출력 시간표 (SHRT-17: 표 3.1.4.2.1, p.19). 반환값 [W]."""
+    """출력 시간표 [W]. SHRT-17: 사양서 표 3.1.4.2.1 (p.19).
+    SHRT-45R: 사양서는 점동특성으로 계산하라고 하지만 노심 코드가 아직 없으므로, ANL/NSE-22/11 그림 5.10의
+    실측 총출력을 경계조건으로 쓴다 (ANL도 같은 방법으로 비교 계산을 함)."""
     cols = read_csv_columns(os.path.join(BC_DIR, f"bc_power_{test}.csv"))
     times, power = cols["time_s"], cols["total_W"]
     return lambda t: interp_linear(t, times, power)
