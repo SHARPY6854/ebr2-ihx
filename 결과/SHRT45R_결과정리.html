@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHRT-45R 계통 계산 결과</title>
+<meta name="claude:search" content="EBR-II SHRT-45R 무보호 유량상실 계통 계산, 실측 출력 경계조건, 펌프 유량, Z-pipe 입구 온도 검증">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #111827; --sub: #4b5563; --mute: #6b7280;
+    --line: #e5e7eb; --hot: #dc2626; --cold: #2563eb; --ok: #15803d; --warn: #b45309;
+    --accent: #1e3a5f;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    line-height: 1.6; font-size: 15px; overflow-x: clip; }
+  header { background: var(--accent); color: #fff; padding: 40px 24px 32px; }
+  header .wrap { max-width: 1080px; margin: 0 auto; }
+  header .eyebrow { font-size: 13px; opacity: .75; }
+  header h1 { margin: 6px 0 8px; font-size: 30px; line-height: 1.25; }
+  header p { margin: 0; opacity: .88; max-width: 780px; }
+  nav { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.95);
+    border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+  nav .wrap { max-width: 1080px; margin: 0 auto; display: flex; gap: 4px; overflow-x: auto; padding: 0 16px; }
+  nav a { padding: 12px 12px; color: var(--sub); text-decoration: none; font-size: 14px; white-space: nowrap;
+    border-bottom: 2px solid transparent; }
+  nav a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 64px; }
+  section { margin-bottom: 40px; scroll-margin-top: 56px; }
+  h2 { font-size: 22px; margin: 0 0 4px; }
+  h2 .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--accent);
+    background: #e8eef6; border-radius: 999px; padding: 2px 10px; margin-left: 8px; vertical-align: middle; }
+  h3 { font-size: 16px; margin: 0 0 8px; }
+  .lead { color: var(--sub); margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .grid { display: grid; gap: 14px; }
+  .kpis { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .kpi .label { font-size: 13px; color: var(--mute); }
+  .kpi .value { font-size: 28px; font-weight: 700; margin: 2px 0; font-variant-numeric: tabular-nums; }
+  .kpi .value small { font-size: 15px; font-weight: 500; color: var(--sub); }
+  .kpi .note { font-size: 13px; color: var(--sub); }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 6px; padding: 1px 8px; white-space: nowrap; }
+  .b-ok { background: #dcfce7; color: var(--ok); }
+  .b-warn { background: #fef3c7; color: var(--warn); }
+  .b-info { background: #e0e7ff; color: #3730a3; }
+  .steps { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .step { border-top: 3px solid var(--accent); }
+  .step .n { font-size: 12px; color: var(--mute); font-weight: 600; }
+  .step h3 { margin: 2px 0 6px; }
+  .step p { margin: 0; font-size: 14px; color: var(--sub); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+  th { background: #f3f4f6; color: var(--sub); font-weight: 600; font-size: 13px; }
+  th:first-child, td:first-child { text-align: left; }
+  tr.hl td { background: #f0f7ff; font-weight: 600; }
+  .tbl { overflow-x: auto; }
+  .left td, .left th { text-align: left; }
+  figure { margin: 0; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+  figcaption { font-size: 13px; color: var(--mute); margin-top: 6px; }
+  .two { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  @media (max-width: 820px) { .two { grid-template-columns: minmax(0,1fr); } }
+  ul.tight, ol.tight { margin: 8px 0 0; padding-left: 20px; }
+  ul.tight li, ol.tight li { margin: 4px 0; }
+  .callout { border-left: 4px solid var(--warn); background: #fffbeb; padding: 12px 16px; border-radius: 0 8px 8px 0; font-size: 14px; }
+  .callout.ok { border-left-color: var(--ok); background: #f0fdf4; }
+  .callout.info { border-left-color: var(--accent); background: #eef3f9; }
+  .eq { font-family: Consolas, "D2Coding", monospace; font-size: 14px; background: #f8fafc; border: 1px solid var(--line);
+    border-radius: 8px; padding: 12px 14px; overflow-x: auto; white-space: pre; line-height: 1.7; }
+  code { font-family: Consolas, "D2Coding", monospace; font-size: 13px; background: #f3f4f6; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .hot { color: var(--hot); font-weight: 600; } .cold { color: var(--cold); font-weight: 600; }
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; align-items: stretch; }
+  .flow div { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 13px; text-align: center; }
+  .flow div b { display: block; font-size: 14px; color: var(--ink); }
+  .flow .me { border: 2px solid var(--hot); background: #fff5f5; }
+  .flow .ihx { border: 2px solid var(--accent); background: #f0f5fb; }
+  footer { text-align: center; color: var(--mute); font-size: 13px; padding: 24px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">EBR-II 1차계통 · SHRT-45R</div>
+    <h1>SHRT-45R 계통 계산 (실측 출력 경계조건)</h1>
+    <p>노심을 뺀 계통 전체를 무보호 유량상실 시험으로 검증한 결과</p>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#summary">요약</a>
+  <a href="#setup">계산 조건</a>
+  <a href="#flow">펌프 유량</a>
+  <a href="#zpipe">Z-pipe 입구</a>
+  <a href="#next">남은 일</a>
+</div></nav>
+
+<main>
+
+<section id="summary">
+  <h2>한 줄 요약</h2>
+  <p class="lead">SHRT-45R은 제어봉을 넣지 않은 채 펌프를 멈춘 시험(무보호 유량상실)이다. 노심 모델이 아직 없어서 ANL처럼 <b>실측 총출력을 경계조건</b>으로 넣고 계통 전체를 돌렸다. 펌프 유량은 ANL보다 잘 맞고, Z-pipe 입구 온도는 자연순환이 자리 잡은 뒤(200 s 이후)는 맞지만 펌프가 서는 처음 1분은 많이 뜨겁게 나온다. 원인은 노심 열용량이 없는 임시 노심이다.</p>
+  <div class="grid kpis">
+    <div class="card kpi"><div class="label">펌프 #2 유량 60~900 s</div><div class="value">0.75 <small>kg/s</small></div><div class="note">RMSE. ANL 계산 1.15 kg/s</div></div>
+    <div class="card kpi"><div class="label">Z-pipe 입구 200~900 s</div><div class="value">11.0 <small>K</small></div><div class="note">RMSE. ANL 2.2 K. 600 s 이후는 4 K 안</div></div>
+    <div class="card kpi"><div class="label">Z-pipe 입구 0~70 s</div><div class="value">58.9 <small>K</small></div><div class="note">RMSE. ANL 28.4 K. 노심 열용량이 없어서</div></div>
+    <div class="card kpi"><div class="label">저온풀 초기 온도</div><div class="value">349.55 <small>°C</small></div><div class="note">사양서 343.78 °C보다 +5.8 K (IHX 고온단 여유 0.25 K)</div></div>
+  </div>
+</section>
+
+<section id="setup">
+  <h2>계산 조건</h2>
+  <div class="grid two">
+    <div class="card tbl"><table class="left">
+      <tr><th>항목</th><th>값</th><th>근거</th></tr>
+      <tr><td>출력</td><td>실측 총출력 (60.0 MW → 60 s 16 MW → 900 s 2.7 MW). t = 0을 60.0 MW로 맞춤 (판독값과 0.01 % 차)</td><td>ANL 2022 그림 5.10, 사양서 표 3.2.1.1</td></tr>
+      <tr><td>위치별 유량</td><td>펌프 8971.9, 하부 플레넘 8950.8, 노심 8766.6, Z-pipe 8703.2, IHX 8685.1 gpm</td><td>사양서 표 5.3.2.1</td></tr>
+      <tr><td>펌프별 유량</td><td>#1 4489.1, #2 4482.8 gpm (240.5 / 240.2 kg/s)</td><td>사양서 p.26</td></tr>
+      <tr><td>펌프 회전수</td><td>CSV 모양 그대로, 펌프 #2 크기만 t = 0 운전점에 맞춤 (배율 1.039)</td><td>사양서 표 3.2.4.1.1</td></tr>
+      <tr><td>보조 EM 펌프</td><td>전류 5.8 → 6.0 kA, 623~672 s에 9.4 kA로 올라감. 양정 1.1 → 1.8 kPa</td><td>사양서 표 3.2.4.1.2</td></tr>
+      <tr><td>IHX 2차측</td><td>유량표 × 5474.5/5079.5 (초기조건 표에 맞춤), 입구 온도표 그대로</td><td>IHX 07번 문서 권장안</td></tr>
+      <tr><td>저온풀, 플레넘</td><td>SHRT-17과 같은 모델 (완전 혼합 풀, 상부 2구역, 하부 고압/저압)</td><td>각 부품 페이지</td></tr>
+    </table></div>
+    <div>
+      <div class="callout info"><b>왜 출력을 경계조건으로 넣나.</b> SHRT-45R은 제어봉이 들어가지 않아 출력이 반응도 되먹임(온도가 오르면 출력이 줄어드는 효과)으로 정해진다. 이것은 노심 팀원이 점동특성으로 계산할 부분이다. 그 전까지는 측정된 출력을 넣어 노심 바깥 계통(펌프, 루프, 플레넘, Z-pipe, IHX, 저온풀)만 따로 검증한다. ANL도 같은 비교 계산을 보고서에 실었다(그림 5.18~5.20).</div>
+      <div class="callout" style="margin-top:12px"><b>저온풀이 5.8 K 높게 시작한다.</b> 사양서 초기값(노심 입구 343.78 °C, 2차측 5474.5 gpm, 입구 288.94 °C)으로는 IHX가 60 MW를 다 넘기기 빠듯하다(고온단 여유 0.25 K). 그래서 정상상태 반복에서 풀이 349.55 °C까지 올라간다. 온도 비교에는 이 차이(t = 0에 Z-pipe 입구 +6.4 K)가 그대로 들어 있다.</div>
+    </div>
+  </div>
+  <figure class="card" style="margin-top:14px"><img src="도면/shrt45r_power.svg" alt="SHRT-45R 출력 경계조건"><figcaption>실측 총출력(검정 점선)과 계산에 넣은 값(빨강). 오른쪽은 60 s 이후 확대. 보라 점선은 ANL 점동특성 계산으로, 10분 넘어 EM 펌프 유량이 늘 때 출력이 실측보다 더 오른다.</figcaption></figure>
+</section>
+
+<section id="flow">
+  <h2>펌프 #2 유량</h2>
+  <figure class="card"><img src="도면/shrt45r_pump2.svg" alt="SHRT-45R 펌프 2 유량 실측 비교"><figcaption>펌프 #2 고압 + 저압 배관 유량. 왼쪽 처음 2분, 오른쪽 60 s 이후 확대. 실측(검정 점선), 우리 계산(빨강), ANL 계산(보라 점선).</figcaption></figure>
+  <div class="callout ok"><b>잘 맞는다.</b> 60~900 s RMSE 0.75 kg/s, 300~900 s 0.40 kg/s (ANL 1.15, 0.87). 자연순환 유량 약 12 kg/s와, 10분 넘어 EM 펌프 전류가 올라갈 때 유량이 12 → 14 kg/s로 뛰는 모습이 모두 나온다. 100 s 전후는 실측보다 약 2 kg/s 많다 (16.54 kg/s, 실측 14.2).</div>
+  <p>SHRT-17 때 맞춘 손실 계수를 그대로 쓰고 t = 0 운전점만 다시 맞췄다. 다른 시험에서도 맞는다는 것은 루프 운동량 모델(펌프 수두, 손실, 부력)이 SHRT-17 한 시험에만 맞춘 것이 아니라는 근거다.</p>
+</section>
+
+<section id="zpipe">
+  <h2>Z-pipe 입구 온도</h2>
+  <figure class="card"><img src="도면/shrt45r_zpipe_inlet.svg" alt="SHRT-45R Z-pipe 입구 온도 실측 비교"><figcaption>실측(검정 점선, 70~200 s는 기록 없음), ANL 계산(보라 점선), 우리 기준 계산(빨강), 노심 열용량 2, 4 MJ/K 민감도(주황, 청록 점선).</figcaption></figure>
+  <div class="grid two">
+    <div class="callout"><b>처음 1분이 뜨겁다.</b> 60 s에 우리 862.9 K, 실측 796.9 K, ANL 825.5 K. 임시 노심은 출력을 그 순간 유량으로 바로 나눠서 출구가 625.9 °C까지 오른다. 실제 노심은 연료, 피복관, 덕트가 열을 잠시 붙잡는다. ANL도 이 구간을 과대평가하고, 그 원인을 상부 플레넘 완전 혼합 가정이라고 썼다.</div>
+    <div class="callout ok"><b>200 s 이후는 맞는다.</b> 200~900 s RMSE 11.0 K. 300 s에 +17 K, 500 s에 +5 K, 600 s 이후 4 K 안. 앞쪽 차이 중 약 6 K는 저온풀이 높게 시작한 몫이다.</div>
+  </div>
+  <h3 style="margin-top:18px">원인 가르기 (민감도)</h3>
+  <div class="card tbl"><table>
+      <tr><th>경우</th><th>w2 RMSE 60~900 s [kg/s]</th><th>300~900 s</th><th>Z-pipe RMSE 0~70 s [K]</th><th>200~900 s [K]</th><th>정점 [K]</th><th>정점 시각 [s]</th></tr>
+      <tr class="hl"><td>기준: 노심 열용량 없음, 상부 2구역</td><td>0.75</td><td>0.40</td><td>58.9</td><td>11.0</td><td>879.9</td><td>106</td></tr>
+      <tr><td>상부 플레넘 한 구역 (2.67 m³)</td><td>0.69</td><td>0.40</td><td>59.4</td><td>11.2</td><td>874.0</td><td>94</td></tr>
+      <tr><td>노심 열용량 1 MJ/K</td><td>0.89</td><td>0.45</td><td>42.0</td><td>15.8</td><td>876.6</td><td>124</td></tr>
+      <tr><td>노심 열용량 2 MJ/K</td><td>1.01</td><td>0.57</td><td>26.2</td><td>21.3</td><td>869.3</td><td>141</td></tr>
+      <tr><td>노심 열용량 4 MJ/K</td><td>1.21</td><td>0.93</td><td>6.8</td><td>30.0</td><td>851.6</td><td>171</td></tr>
+      <tr><td>ANL SAS4A/SASSYS-1 (참고)</td><td>1.15</td><td>0.87</td><td>28.4</td><td>2.2</td><td>836.9</td><td>100</td></tr>
+  </table></div>
+  <ul>
+    <li><b>상부 플레넘을 한 구역으로 바꿔도</b> 거의 같다. 원인은 상부 플레넘이 아니다.</li>
+    <li><b>노심에 열용량을 주면</b> 처음 1분은 실측에 가까워지지만(4 MJ/K에서 6.8 K), 붙잡았던 열이 나중에 나와서 200 s 이후가 틀려진다(30 K). 한 덩어리 열용량으로는 둘 다 맞출 수 없다. 연료(빠름)와 구조물(느림)을 나눈 채널 모델과, 출력이 낮은 집합체로 흐름이 나뉘는 효과가 필요하다. 노심 팀원 모델이 할 일이다.</li>
+    <li>덩어리 노심은 이 비교 스크립트 안에서만 쓰고, 계통 기준 계산에는 넣지 않았다.</li>
+  </ul>
+</section>
+
+<section id="next">
+  <h2>남은 일</h2>
+  <ul>
+    <li>노심 팀원 코드가 오면: 실측 출력 경계조건으로 다시 돌려 0~70 s 차이가 줄어드는지 보고, 그다음 점동특성으로 출력까지 계산한다.</li>
+    <li>저온풀 초기 5.8 K 차이: 사양서 값들 사이의 불일치로 남겨 두고 보고서에 적는다.</li>
+    <li>SHRT-45R 저온풀 열전대 나무(F, G 탐침)는 사양서 표 6.1에 위치만 있고 측정값은 보고서에 없어 비교하지 못했다.</li>
+  </ul>
+  <p>재현: <code>python system.py --test SHRT45R</code>, <code>python 결과/스크립트/shrt45r_validation.py</code> (결과 <code>결과/shrt45r_비교.csv</code>). 실측선 추출: <code>python 실측/스크립트/extract_anl_vector.py</code>.</p>
+</section>
+
+</main>
+<footer>기준 자료: ANL-ARC-226 Rev.1 (2012) 3.2절, 표 3.2.1.1, 3.2.4.1.1~2, 5.3.2.1, Sumner, ANL/NSE-22/11 (2022) 그림 5.10, 5.18~5.20. 2026-12-11 작성.</footer>
+</body>
+</html>

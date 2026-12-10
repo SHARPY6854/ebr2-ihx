@@ -11,5 +11,11 @@ ANL/NSE-22/11 (T. Sumner, "SAS4A/SASSYS-1 Validation with the EBR-II Tests SHRT-
 - `SHRT17_inlet_plena_ANL22.csv`: 그림 5.4 고압(열전대 3개 평균)/저압(1개) 입구 플레넘 실측, core outlet 실측 [K]
 - `SHRT17_pump2_HP_LP_ANL22.csv`: 그림 5.3 펌프 #2 고압/저압 배관 유량 실측 [kg/s]. 합은 위 판독값과 0.1 kg/s 안에서 같다
 - `SHRT17_ANL22_predicted.csv`: 그림 5.4 ANL 계산값 (Z-pipe 입구, 안쪽 노심 출구). 실측이 아니라 코드 대 코드 비교용
+- `SHRT45R_power_ANL22.csv`: 그림 5.10 SHRT-45R 총출력, 핵분열 출력, 붕괴열 실측 [MW] (처음 60 s는 1 s 칸, 뒤는 5 s 칸)와 ANL 점동특성 계산.
+  총출력을 t = 0에서 60.0 MW(사양서 표 3.2.1.1)로 맞춰 `경계조건_CSV/bc_power_SHRT45R.csv`를 만든다 (배율 1.0001)
+- `SHRT45R_pump2_HP_LP_ANL22.csv`: 그림 5.18(전체 범위)과 5.19(0~20 kg/s 확대) 펌프 #2 고압/저압 배관 유량 실측, ANL 계산.
+  20 kg/s 아래는 확대 그림 값을 쓴다
+- `SHRT45R_zpipe_inlet_ANL22.csv`: 그림 5.20 Z-pipe 입구 온도 실측 [K] (70~200 s는 기록 없음)와 ANL 계산 (실측 출력 경계조건)
+- 실측은 점선, ANL 계산은 실선이다. 점선은 5 s(또는 10 s) 칸 중앙값, 꼭짓점이 드문 실선은 꼭짓점 사이 선형 보간
 
 원 그림이 있는 논문 PDF는 저작권 때문에 저장소에 넣지 않는다 (보고서/ 폴더, .gitignore).
