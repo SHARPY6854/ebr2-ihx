@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EBR-II 하부 플레넘 결과 정리</title>
+<meta name="claude:search" content="EBR-II 하부(입구) 플레넘 고압, 저압 두 탱크 혼합 모델 결과 정리. 사양서 형상, 노드 구조, 식, 가정, SHRT-17 결과, 민감도, 자체 검산.">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #111827; --sub: #4b5563; --mute: #6b7280;
+    --line: #e5e7eb; --hot: #dc2626; --cold: #2563eb; --ok: #15803d; --warn: #b45309;
+    --accent: #1e3a5f;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    line-height: 1.6; font-size: 15px; overflow-x: clip; }
+  header { background: var(--accent); color: #fff; padding: 40px 24px 32px; }
+  header .wrap { max-width: 1080px; margin: 0 auto; }
+  header .eyebrow { font-size: 13px; opacity: .75; }
+  header h1 { margin: 6px 0 8px; font-size: 30px; line-height: 1.25; }
+  header p { margin: 0; opacity: .88; max-width: 780px; }
+  nav { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.95);
+    border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+  nav .wrap { max-width: 1080px; margin: 0 auto; display: flex; gap: 4px; overflow-x: auto; padding: 0 16px; }
+  nav a { padding: 12px 12px; color: var(--sub); text-decoration: none; font-size: 14px; white-space: nowrap;
+    border-bottom: 2px solid transparent; }
+  nav a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 64px; }
+  section { margin-bottom: 40px; scroll-margin-top: 56px; }
+  h2 { font-size: 22px; margin: 0 0 4px; }
+  h2 .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--accent);
+    background: #e8eef6; border-radius: 999px; padding: 2px 10px; margin-left: 8px; vertical-align: middle; }
+  h3 { font-size: 16px; margin: 0 0 8px; }
+  .lead { color: var(--sub); margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .grid { display: grid; gap: 14px; }
+  .kpis { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .kpi .label { font-size: 13px; color: var(--mute); }
+  .kpi .value { font-size: 28px; font-weight: 700; margin: 2px 0; font-variant-numeric: tabular-nums; }
+  .kpi .value small { font-size: 15px; font-weight: 500; color: var(--sub); }
+  .kpi .note { font-size: 13px; color: var(--sub); }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 6px; padding: 1px 8px; white-space: nowrap; }
+  .b-ok { background: #dcfce7; color: var(--ok); }
+  .b-warn { background: #fef3c7; color: var(--warn); }
+  .b-info { background: #e0e7ff; color: #3730a3; }
+  .steps { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .step { border-top: 3px solid var(--accent); }
+  .step .n { font-size: 12px; color: var(--mute); font-weight: 600; }
+  .step h3 { margin: 2px 0 6px; }
+  .step p { margin: 0; font-size: 14px; color: var(--sub); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+  th { background: #f3f4f6; color: var(--sub); font-weight: 600; font-size: 13px; }
+  th:first-child, td:first-child { text-align: left; }
+  tr.hl td { background: #f0f7ff; font-weight: 600; }
+  .tbl { overflow-x: auto; }
+  .left td, .left th { text-align: left; }
+  figure { margin: 0; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+  figcaption { font-size: 13px; color: var(--mute); margin-top: 6px; }
+  .two { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  @media (max-width: 820px) { .two { grid-template-columns: minmax(0,1fr); } }
+  ul.tight, ol.tight { margin: 8px 0 0; padding-left: 20px; }
+  ul.tight li, ol.tight li { margin: 4px 0; }
+  .callout { border-left: 4px solid var(--warn); background: #fffbeb; padding: 12px 16px; border-radius: 0 8px 8px 0; font-size: 14px; }
+  .callout.ok { border-left-color: var(--ok); background: #f0fdf4; }
+  .callout.info { border-left-color: var(--accent); background: #eef3f9; }
+  .eq { font-family: Consolas, "D2Coding", monospace; font-size: 14px; background: #f8fafc; border: 1px solid var(--line);
+    border-radius: 8px; padding: 12px 14px; overflow-x: auto; white-space: pre; line-height: 1.7; }
+  code { font-family: Consolas, "D2Coding", monospace; font-size: 13px; background: #f3f4f6; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .hot { color: var(--hot); font-weight: 600; } .cold { color: var(--cold); font-weight: 600; }
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; align-items: stretch; }
+  .flow div { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 13px; text-align: center; }
+  .flow div b { display: block; font-size: 14px; color: var(--ink); }
+  .flow .me { border: 2px solid var(--hot); background: #fff5f5; }
+  .flow .ihx { border: 2px solid var(--accent); background: #f0f5fb; }
+  footer { text-align: center; color: var(--mute); font-size: 13px; padding: 24px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">SMR 안전해석 팀프로젝트 / 하부 플레넘 파트</div>
+    <h1>EBR-II 하부(입구) 플레넘 결과 정리</h1>
+    <p>펌프 토출 소듐이 고압(85 %), 저압(15 %) 입구 플레넘에서 섞이는 것을 완전 혼합 탱크 두 개로 풀었다. 벤치마크 출력인 두 플레넘 온도를 계산하고, 유량과 노심 위 온도에는 영향이 작음을 확인했다.</p>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#summary">요약</a>
+  <a href="#model">모델</a>
+  <a href="#assume">가정</a>
+  <a href="#result">SHRT-17</a>
+  <a href="#check">검산</a>
+  <a href="#sens">민감도</a>
+  <a href="#next">남은 일</a>
+</div></nav>
+
+<main>
+
+<section id="summary">
+  <h2>한 줄 요약</h2>
+  <p class="lead">펌프가 보낸 소듐은 고압(85 %)과 저압(15 %) 입구 플레넘에서 섞인 뒤 노심으로 들어간다. 이 두 플레넘 온도는 벤치마크가 계산을 요구하는 출력이라 따로 만들었다. 유량과 노심 위 온도에 주는 영향은 작다.</p>
+  <div class="grid kpis">
+    <div class="card kpi"><div class="label">부피</div><div class="value">0.53 / 0.72 <small>m³</small></div><div class="note">고압 / 저압. 그림에서 읽은 대략값 (±30 %)</div></div>
+    <div class="card kpi"><div class="label">자연순환 체류시간</div><div class="value">45 / 349 <small>s</small></div><div class="note">12 kg/s일 때 고압 / 저압. 저압은 유량이 15 %라 길다</div></div>
+    <div class="card kpi"><div class="label">900 s 온도</div><div class="value">354.88 / 354.50 <small>°C</small></div><div class="note">고압 / 저압. 흡입 354.93 °C</div></div>
+    <div class="card kpi"><div class="label">자체 검산</div><div class="value">5 / 5</div><div class="note">부피, 정상상태, 해석해, 에너지 보존, 극한 <span class="badge b-ok">모두 통과</span></div></div>
+  </div>
+</section>
+
+<section id="model">
+  <h2>모델과 노드 <span class="tag">탱크 두 개 나란히</span></h2>
+  <figure class="card"><img src="도면/lower_plenum_nodalization.svg" alt="하부 플레넘 노드 구조"><figcaption>펌프 토출(흡입 온도)이 고압 배관(노심 1~7열)과 저압 배관(8~16열 블랭킷)으로 나뉜다. 각 플레넘은 완전 혼합, 노심 입구는 두 온도를 유량비로 섞는다(노심이 아직 한 채널이라).</figcaption></figure>
+  <div class="grid two" style="margin-top:14px">
+    <div class="card">
+      <h3>식</h3>
+      <div class="eq">ρ V_HP c_p dT_HP/dt = f ṁ c_p (T_in − T_HP)
+ρ V_LP c_p dT_LP/dt = (1 − f) ṁ c_p (T_in − T_LP)
+T_노심입구 = f T_HP + (1 − f) T_LP
+
+f = 0.85 (고압 몫),  ṁ = 펌프 유량 − 누설</div>
+      <p style="font-size:13px;color:var(--sub)">후방 오일러. 노심이 여러 채널로 바뀌면 T_HP, T_LP를 따로 넘기면 된다.</p>
+    </div>
+    <div class="card tbl"><table class="left">
+      <tr><th>항목</th><th>값</th><th>근거</th></tr>
+      <tr><td>고압 플레넘</td><td>안지름 1.767 m, 유체 높이 약 0.36 m, 블랭킷 공급관 510개(바깥지름 4.902 cm) 뺌 → 0.53 m³</td><td>그림 5.2.3.2</td></tr>
+      <tr><td>저압 플레넘</td><td>안지름 1.765 m, 유체 높이 약 0.34 m, 가운데 막힌 원통(지름 0.61 m) 뺌 → 0.72 m³</td><td>그림 5.2.3.2</td></tr>
+      <tr><td>유량 몫</td><td>고압 85 %, 저압 15 %</td><td>2장, 5.2.3절 (구동 집합체 대 블랭킷)</td></tr>
+      <tr><td>수력</td><td>플레넘 안 손실은 루프 운동량 "나머지 손실"에 포함</td><td>t = 0 보정</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="assume">
+  <h2>가정과 빠진 것</h2>
+  <div class="card"><ul class="tight">
+    <li><b>부피는 대략값.</b> 그림 5.2.3.2는 축척이 아니고 내부 구조(격자판, 배플, 칸막이)가 복잡하다. ±30 %로 보고 ×0, ×2로 민감도를 봤다.</li>
+    <li><b>배관 수송 지연 없음.</b> 펌프 → 플레넘 고압 배관 2개(각 약 0.60 m³)는 아직 넣지 않았다. 자연순환에서는 수십 초 지연이 된다.</li>
+    <li><b>배관-저온풀 열교환 없음.</b> ANL은 성층된 저온풀과의 열교환으로 저압 플레넘이 몇 K 낮아졌다고 봤다.</li>
+    <li><b>85 / 15 고정.</b> 저유량에서 실제 비율은 바뀔 수 있다(노심 팀원의 채널 모델이 오면 정해진다).</li>
+  </ul></div>
+</section>
+
+<section id="result">
+  <h2>SHRT-17 결과</h2>
+  <figure class="card"><img src="도면/lower_plenum_shrt17.svg" alt="하부 플레넘 온도"><figcaption>고압(파랑)은 펌프 흡입 온도(회색)를 수십 초 늦게 따라가고, 저압(보라)은 유량이 작아 수백 초 늦게 따라간다. 연파랑은 저온풀을 완전 혼합으로 둔 경우: 흡입 온도가 내려가 반대 방향이다. 전체 변화가 2 K 이내라 노심 쪽 영향은 작다.</figcaption></figure>
+  <div class="callout" style="margin-top:14px"><b>실측 비교는 아직 못 했다.</b> SHRT-17 고압/저압 입구 플레넘 열전대 값은 갖고 있는 논문 그림에 없다. IAEA 벤치마크 보고서(TECDOC-1819)에 측정값이 있다(아래 남은 일).</div>
+</section>
+
+<section id="check">
+  <h2>자체 검산 <span class="tag">python -m components.lower_plenum.lower_plenum</span></h2>
+  <div class="card tbl"><table class="left">
+    <tr><th>검산</th><th>결과</th><th></th></tr>
+    <tr><td>부피</td><td>고압 0.532, 저압 0.725 m³</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>정상상태 유지</td><td>입구 = 두 플레넘 = 출구</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>1 K 계단 응답 vs 해석해</td><td>40 s 계산 0.5157 K, 해석해 0.5157 K (고압 45 s, 저압 349 s, 12 kg/s)</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>에너지 보존</td><td>저장 변화 −0.6331 MJ, 순유입 −0.6332 MJ</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>부피 0</td><td>출구 = 입구 그대로</td><td><span class="badge b-ok">통과</span></td></tr>
+  </table></div>
+</section>
+
+<section id="sens">
+  <h2>민감도</h2>
+  <p class="lead"><code>python components/upper_plenum/스크립트/plena_pool_study.py</code> (17케이스, 결과 <code>components/upper_plenum/plena_pool_결과.csv</code>).</p>
+  <div class="card tbl"><table>
+    <tr><th>케이스</th><th>고압 900 s [°C]</th><th>저압 900 s [°C]</th><th>흡입 900 s [°C]</th><th>w2 900 s [kg/s]</th><th>RMSE w2 60~900</th><th>노심 위 RMSE [K]</th></tr>
+    <tr class="hl"><td>기준 (고압 0.53, 저압 0.72 m³)</td><td>354.88</td><td>354.50</td><td>354.93</td><td>6.34</td><td>1.11</td><td>10.5</td></tr>
+    <tr><td>부피 0 (예전)</td><td>354.93</td><td>354.93</td><td>354.93</td><td>6.34</td><td>1.11</td><td>10.4</td></tr>
+    <tr><td>부피 ×2</td><td>354.82</td><td>354.20</td><td>354.93</td><td>6.33</td><td>1.11</td><td>10.5</td></tr>
+    <tr><td>저온풀 완전 혼합</td><td>352.73</td><td>353.09</td><td>352.66</td><td>6.31</td><td>1.11</td><td>11.0</td></tr>
+  </table></div>
+  <div class="callout ok" style="margin-top:14px"><b>부피를 0~2배로 바꿔도 유량, 노심 위 온도는 거의 그대로</b>(0.01 kg/s, 0.1 K). 입구 온도 변화 자체가 2 K 이내라서다. 부피 불확실성(±30 %)은 결과에 문제가 되지 않는다. 플레넘 온도 자체는 저온풀 모델(성층/혼합)에 더 민감하다.</div>
+</section>
+
+<section id="next">
+  <h2>남은 일</h2>
+  <div class="card"><ul class="tight">
+    <li><b>IAEA-TECDOC-1819</b>의 고압/저압 입구 플레넘 측정값과 비교.</li>
+    <li>고압 배관 수송 지연, 배관-저온풀 열교환 (측정값과 차이가 크면).</li>
+    <li>노심 팀원의 다채널 노심이 오면 T_HP, T_LP를 채널별로 넘기기.</li>
+  </ul></div>
+  <div class="card tbl" style="margin-top:14px"><table class="left">
+    <tr><th>파일</th><th>내용</th></tr>
+    <tr><td><code>lower_plenum.py</code></td><td><code>LowerPlenum(volume_scale, hp_fraction)</code>, 자체 검산</td></tr>
+    <tr><td><code>../upper_plenum/스크립트/plena_pool_study.py</code></td><td>민감도, 그림</td></tr>
+    <tr><td><code>../../system.py</code></td><td><code>PrimarySystem(test, lower_volume_scale=1.0)</code>, 결과 열 <code>T_HP_C</code>, <code>T_LP_C</code></td></tr>
+  </table></div>
+</section>
+
+</main>
+<footer>기준 자료: ANL-ARC-226 Rev.1 (2012) 2장, 5.2.3절, 6장. 2026-12-10 작성.</footer>
+</body>
+</html>

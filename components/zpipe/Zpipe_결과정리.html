@@ -84,7 +84,7 @@
   <div class="wrap">
     <div class="eyebrow">SMR 안전해석 팀프로젝트 / Z-pipe 파트</div>
     <h1>EBR-II Z-pipe(원자로 출구 배관) 1D 모델 결과 정리</h1>
-    <p>상부 플레넘에서 IHX까지 뜨거운 소듐을 옮기는 이중관을 18칸으로 나눠 풀었다. 칸마다 흐르는 소듐과 배관 덩어리 두 온도를 구하고, 저온풀로 새는 열, 마찰, 곡관, 중력까지 계산한다. 출구 온도가 그대로 IHX 1차 입구 온도가 된다. 기준 자료는 ANL-ARC-226 Rev.1 사양서다.</p>
+    <p>상부 플레넘에서 IHX까지 뜨거운 소듐을 옮기는 이중관을 18칸으로 나눠 풀었다. 칸마다 흐르는 소듐과 배관 덩어리 두 온도를 구하고, 저온풀로 새는 열, 마찰, 곡관, 중력까지 계산한다. 출구 온도가 그대로 IHX 1차 입구 온도가 된다. 기준 자료는 ANL-ARC-226 Rev.1 사양서다. 유량은 펌프와 루프 운동량 부품이 계산한다(펌프 #2 실측과 후반 0.5 kg/s 이내).</p>
   </div>
 </header>
 
@@ -94,9 +94,12 @@
   <a href="#model">모델</a>
   <a href="#solve">푸는 방법</a>
   <a href="#ihx">IHX와 연결</a>
+  <a href="#nodemap">노드 구조</a>
+  <a href="#corr">상관식</a>
   <a href="#input">입력과 근거</a>
   <a href="#check">검산</a>
   <a href="#transient">SHRT-17 과도</a>
+  <a href="#gridsens">노드 민감도</a>
   <a href="#sens">민감도</a>
   <a href="#data">실측 비교</a>
   <a href="#nodes">노드표</a>
@@ -127,7 +130,7 @@
     <div class="card kpi">
       <div class="label">가장 큰 영향 인자</div>
       <div class="value">유량</div>
-      <div class="note">유량을 실측 수준으로 낮추면 후반 온도차 약 3배 <span class="badge b-warn">루프 운동량 필요</span></div>
+      <div class="note">루프 운동량이 계산한 자연순환 12 kg/s에서 후반 −15 K, 예전 임시 유량 20 kg/s에서는 −6 K <span class="badge b-info">유량 계산 연결됨</span></div>
     </div>
   </div>
 </section>
@@ -213,6 +216,35 @@
   <div class="callout ok" style="margin-top:14px">Z-pipe가 흘린 열은 저온풀에 다시 넣는다. 그래서 계통 전체에서 열이 사라지지 않는다. IHX 2차측 조건이 사양서로 고정돼 있어 IHX 입구는 약 450.8 °C로 정해지고, 그 위쪽은 Z-pipe 강하 1.6 K만큼 같이 올라간다. 그래서 저온풀이 353.52 °C로 사양서 351.56 °C보다 2.0 K 높다. 뜨거운 누설 몫이 0.4 K, Z-pipe 몫이 1.6 K다.</div>
 </section>
 
+<section id="nodemap">
+  <h2>노드 구조 <span class="tag">18칸 × 2온도</span></h2>
+  <p class="lead">구간(직선 S, 곡관 B)마다 2칸으로 나눠 18칸이다. 칸마다 흐르는 소듐 Tf와 이중관 덩어리 Ts가 있고, Tf는 R1로 Ts에, Ts는 R2로 저온풀에 이어진다. 높이 단면에서 본 칸 위치는 위 "무엇을 하나"의 그림에 있다.</p>
+  <figure class="card"><img src="도면/zpipe_nodalization.svg" alt="Z-pipe 18칸 노드 구조도"><figcaption>윗줄 칸 1~9(S1~S3 앞), 아랫줄 칸 10~18(S3 뒤~S5). 빨간 화살표가 소듐 흐름(상류 차분), 파란 화살표가 저온풀로 나가는 열. S4 두 칸(13, 14)에 보조 EM 펌프가 붙어 있다.</figcaption></figure>
+</section>
+
+<section id="corr">
+  <h2>상관식과 물성 <span class="tag">전부</span></h2>
+  <p class="lead">물성은 계통 전체가 같은 함수를 쓴다(<code>components/ihx/ihx.py</code>에서 한 곳만 관리). T는 K.</p>
+  <div class="card tbl"><table class="left">
+    <tr><th>무엇</th><th>식</th><th>출처, 적용</th></tr>
+    <tr><td>소듐 밀도</td><td><code>ρ = 1004.23 − 0.21390 T − 1.1046×10⁻⁵ T²</code> kg/m³</td><td>SAS4A/SASSYS-1 12.13절</td></tr>
+    <tr><td>소듐 비열</td><td><code>cp = 1972.0 − 2.4560 T + 3.0921×10⁻³ T² − 1.7191×10⁻⁶ T³ + 3.7782×10⁻¹⁰ T⁴</code></td><td>SAS4A/SASSYS-1</td></tr>
+    <tr><td>소듐 열전도도</td><td><code>k = 110.45 − 6.5112×10⁻² T + 1.5430×10⁻⁵ T² − 2.4617×10⁻⁹ T³</code></td><td>SAS4A/SASSYS-1</td></tr>
+    <tr><td>소듐 점성</td><td><code>μ = 3.6522×10⁻⁵ + 0.16626/T − 45.6877/T² + 2.8733×10⁴/T³</code></td><td>SAS4A/SASSYS-1</td></tr>
+    <tr><td>304SS</td><td><code>k = 8.116 + 0.01618 T</code>, <code>cp = 469.44 + 0.13481 T</code>, <code>ρ = 7984.1 − 0.26506 T − 1.158×10⁻⁴ T²</code></td><td>ANL 물성 (IHX와 같음)</td></tr>
+    <tr class="hl"><td>안쪽 대류 (흐르는 소듐 → 내관)</td><td><code>Nu = 5.0 + 0.025 Pe^0.8</code> (Seban-Shimazaki)</td><td>원관 액체금속, IHX 튜브측과 같은 식. 정격 Pe ≈ 3.0×10⁴</td></tr>
+    <tr><td>내관 벽, 외관 벽 전도</td><td><code>R = ln(r_o/r_i) / (2π k_ss)</code></td><td>원통 벽 엄밀해</td></tr>
+    <tr class="hl"><td>정체 소듐 층 (4.4 cm)</td><td><code>R = ln(r_oi/r_io) / (2π k_na)</code>, 대류 무시 (×3 민감도)</td><td>사양서 p.119 "static sodium"</td></tr>
+    <tr class="hl"><td>바깥 자연대류 (외관 → 저온풀)</td><td><code>Nu = {0.60 + 0.387 Ra^(1/6) / [1 + (0.559/Pr)^(9/16)]^(8/27)}²</code> (Churchill-Chu 1975)</td><td>수평 원관, 모든 Pr. 막온도 물성. 정격 h ≈ 3,500 W/m²K</td></tr>
+    <tr><td>구조물 열용량</td><td><code>Cs = Σ ρ cp A</code> (내관 + 정체 소듐 + 외관) = 130 kJ/(m·K)</td><td>흐르는 소듐 99 kJ/(m·K)의 1.3배</td></tr>
+    <tr><td>마찰계수</td><td>층류 <code>64/Re</code> (Re ≤ 2000), 난류 Filonenko <code>(1.82 log Re − 1.64)⁻²</code> (Re ≥ 4000), 사이 선형</td><td>매끈한 원관</td></tr>
+    <tr><td>곡관 손실</td><td><code>K = A1(θ) · 0.21/√(R/D)</code>, A1 = 0.9 sin θ (θ ≤ 70°), 1.0 (90°), 0.7 + 0.35 θ/90 (θ ≥ 100°)</td><td>Idelchik, R/D = 1.55</td></tr>
+    <tr><td>플레넘 출구 (입구 손실)</td><td><code>K = 0.5</code></td><td>날카로운 입구</td></tr>
+    <tr><td>중력</td><td><code>Σ ρ(Tf,i) g Δz_i</code></td><td>칸별 높이, 오름 3.726 m</td></tr>
+    <tr><td>시간적분</td><td>후방 오일러, 물성·열전달계수는 직전 온도 (반암시적), 칸마다 2×2 직접 풀이</td><td>무조건 안정</td></tr>
+  </table></div>
+</section>
+
 <section id="input">
   <h2>입력과 근거</h2>
   <div class="card tbl"><table class="left">
@@ -257,29 +289,43 @@
 
 <section id="transient">
   <h2>SHRT-17 결합 계산 <span class="tag">0–900 s</span></h2>
-  <p class="lead">계통 전체(<code>system.py</code>)에 끼워 돌린 결과. 노심, 플레넘, 유량은 아직 임시 모델이라 <b>예측이 아니라 연결과 거동 확인</b>이다.</p>
-  <figure class="card"><img src="도면/zpipe_shrt17_transient.svg" alt="SHRT-17 Z-pipe 입구 출구 온도와 온도차"><figcaption>왼쪽: Z-pipe 입구와 출구 온도. 출구가 입구를 늦게, 조금 낮게 따라간다. 오른쪽: 출구 − 입구 온도차를 세 가지 경우로 비교했다(200 s 이후). 단열이면 약 +1 K(늦게 식는 효과만), 기준은 약 −6 K, 유량을 실측 수준으로 낮추면 약 −15 K.</figcaption></figure>
-  <div class="callout" style="margin-top:14px">0~100 s에 보이는 수십 K 차이는 열손실이 아니라 <b>이동 지연</b>이다. 상부 플레넘 출구 온도가 빠르게 변하는 동안 Z-pipe 출구는 수 초에서 수십 초 늦게 따라간다. 900 s에는 유량이 20 kg/s라 체류시간이 약 45초다.</div>
+  <p class="lead">계통 전체(<code>system.py</code>)에 끼워 돌린 결과. 유량은 루프 운동량이 계산한다(펌프 #2 실측과 60~900 s RMSE 1.11 kg/s). 상부 플레넘(2구역 2.67 m³), 입구 플레넘, 성층 저온풀이 들어갔고, 노심만 아직 열용량이 없는 임시 모델이라 온도는 <b>예측이 아니라 거동 확인</b>이다.</p>
+  <figure class="card"><img src="도면/zpipe_shrt17_transient.svg" alt="SHRT-17 Z-pipe 입구 출구 온도와 온도차"><figcaption>왼쪽: Z-pipe 입구(상부 플레넘 출구)와 출구 온도. 노심 출구는 54 s 무렵 568 °C까지 튀지만(노심 열용량 없음), 상부 플레넘 2.67 m³가 이를 늦추고 낮춰 Z-pipe 입구는 270 s에 445 °C가 최대다. 오른쪽: 출구 − 입구 온도차. 900 s에 단열 +1.2 K, 기준 −15.3 K, 예전 임시 유량(20 kg/s) −6.0 K</figcaption></figure>
+  <div class="callout" style="margin-top:14px">100~300 s에 보이는 큰 음수(최대 −52 K, 200 s)는 열손실이 아니라 <b>이동 지연</b>이다. 입구 온도가 오르는 동안 Z-pipe 출구는 늦게 따라간다. 900 s에는 유량이 12.2 kg/s라 체류시간이 약 73초다. 유량이 작으니 같은 관에서 더 많이 식어 후반 온도차가 −15 K가 된다(0.27 MW).</div>
+</section>
+
+<section id="gridsens">
+  <h2>노드 민감도 <span class="tag">9 / 18 / 36 / 72칸</span></h2>
+  <p class="lead">같은 계통 계산에서 Z-pipe 칸 수만 바꿨다. 정상상태 온도강하는 칸 수와 상관없이 1.58 K다(해석해가 지수함수라 칸이 적어도 맞음). 과도에서는 온도 앞면이 지나가는 100~300 s에만 차이가 난다.</p>
+  <div class="grid">
+    <figure class="card"><img src="도면/zpipe_node_sensitivity.svg" alt="Z-pipe 노드 민감도"><figcaption>왼쪽: 출구 − 입구 온도차 0~300 s, 네 격자가 겹친다. 오른쪽: 72칸 결과와의 차이. 18칸은 최대 1.5 K(192 s, 앞면이 지나갈 때), 300 s 이후 0.7 K 이내.</figcaption></figure>
+    <div class="card tbl"><table>
+      <tr><th>칸</th><th>0 s</th><th>100 s</th><th>300 s</th><th>600 s</th><th>900 s</th></tr>
+      <tr><td>9</td><td>−1.58</td><td>−19.80</td><td>−36.95</td><td>−14.30</td><td>−15.21</td></tr>
+      <tr class="hl"><td>18 (기본)</td><td>−1.58</td><td>−20.06</td><td>−36.37</td><td>−14.44</td><td>−15.27</td></tr>
+      <tr><td>36</td><td>−1.58</td><td>−20.16</td><td>−35.98</td><td>−14.53</td><td>−15.32</td></tr>
+      <tr><td>72</td><td>−1.58</td><td>−20.22</td><td>−35.76</td><td>−14.57</td><td>−15.34</td></tr>
+    </table>
+    <p style="font-size:13px;color:var(--sub);margin:10px 0 0">값은 출구 − 입구 [K]. 앞면이 지나갈 때 차이는 1차 상류 차분의 수치 확산 때문이다(칸이 굵으면 온도 앞면이 무뎌짐). 18칸은 체류시간 74 s 대비 칸당 약 4 s라 후반 결과에는 충분하다. 계산 시간은 칸 수에 비례(18칸 900 s 약 4초).</p></div>
+  </div>
 </section>
 
 <section id="sens">
-  <h2>민감도 <span class="tag">격자, 열전달, 유량</span></h2>
-  <p class="lead"><code>python components/zpipe/스크립트/zpipe_sensitivity.py</code>. 값은 IHX 1차 입구 − Z-pipe 입구 [K].</p>
+  <h2>입력 민감도 <span class="tag">열전달, 유량</span></h2>
+  <p class="lead"><code>python components/zpipe/스크립트/zpipe_sensitivity.py</code>. 값은 IHX 1차 입구 − Z-pipe 입구 [K]. 유량은 루프 운동량.</p>
   <div class="card tbl"><table>
-    <tr><th>케이스</th><th>0 s</th><th>300 s</th><th>600 s</th><th>900 s</th><th>열손실 t=0</th></tr>
-    <tr class="hl"><td>기준 (18칸)</td><td>−1.58</td><td>−6.58</td><td>−6.59</td><td>−5.51</td><td>0.90 MW</td></tr>
-    <tr><td>9칸</td><td>−1.58</td><td>−6.50</td><td>−6.53</td><td>−5.47</td><td>0.90</td></tr>
-    <tr><td>36칸</td><td>−1.58</td><td>−6.62</td><td>−6.62</td><td>−5.54</td><td>0.90</td></tr>
-    <tr><td>단열 (예전 모델)</td><td>0.00</td><td>+2.47</td><td>+0.75</td><td>+0.75</td><td>0</td></tr>
-    <tr><td>구조물 열용량 없음</td><td>−1.58</td><td>−7.47</td><td>−6.85</td><td>−5.71</td><td>0.90</td></tr>
-    <tr><td>정체 소듐 대류 ×3</td><td>−2.15</td><td>−8.89</td><td>−8.21</td><td>−6.87</td><td>1.23</td></tr>
-    <tr><td>바깥 h 500 W/m²K</td><td>−0.81</td><td>−0.87</td><td>−3.27</td><td>−2.87</td><td>0.47</td></tr>
-    <tr><td>바깥 h 10,000 W/m²K</td><td>−1.76</td><td>−7.94</td><td>−7.57</td><td>−6.38</td><td>1.00</td></tr>
-    <tr><td><b>유량 실측 수준 (약 12 kg/s)</b></td><td>−1.58</td><td><b>−17.69</b></td><td><b>−17.63</b></td><td><b>−14.99</b></td><td>0.90</td></tr>
+    <tr><th>케이스</th><th>0 s</th><th>200 s</th><th>300 s</th><th>600 s</th><th>900 s</th><th>열손실 t=0</th></tr>
+    <tr class="hl"><td>기준 (18칸)</td><td>−1.58</td><td>−52.25</td><td>−36.37</td><td>−14.44</td><td>−15.27</td><td>0.90 MW</td></tr>
+    <tr><td>단열 (예전 Z-pipe 모델)</td><td>0.00</td><td>−29.77</td><td>+1.64</td><td>+3.88</td><td>+1.24</td><td>0</td></tr>
+    <tr><td>구조물 열용량 없음</td><td>−1.58</td><td>−54.66</td><td>−32.59</td><td>−15.62</td><td>−15.54</td><td>0.90</td></tr>
+    <tr><td>정체 소듐 대류 ×3</td><td>−2.15</td><td>−56.75</td><td>−43.02</td><td>−18.51</td><td>−18.52</td><td>1.23</td></tr>
+    <tr><td>바깥 h 500 W/m²K</td><td>−0.81</td><td>−39.41</td><td>−26.05</td><td>−5.47</td><td>−8.54</td><td>0.47</td></tr>
+    <tr><td>바깥 h 10,000 W/m²K</td><td>−1.76</td><td>−55.10</td><td>−38.86</td><td>−16.61</td><td>−17.07</td><td>1.00</td></tr>
+    <tr><td>예전 임시 유량 (회전수 비례, 20 kg/s)</td><td>−1.58</td><td>−12.43</td><td>−7.74</td><td>−6.71</td><td>−5.99</td><td>0.90</td></tr>
   </table></div>
   <div class="grid two" style="margin-top:14px">
-    <div class="callout ok"><b>격자:</b> 18칸과 36칸이 300 s 이후 0.1 K 이내다. 18칸을 기본으로 쓴다. <b>열전달 입력:</b> 넓게 흔들어도 후반 −3 ~ −9 K 범위다.</div>
-    <div class="callout"><b>유량이 가장 크다:</b> 펌프 #2 실측(약 6 kg/s, 두 대면 약 12)으로 낮추면 온도차가 약 3배다. Z-pipe 정확도는 결국 루프 운동량이 주는 유량에 달려 있다.</div>
+    <div class="callout ok"><b>열전달 입력:</b> 넓게 흔들어도 후반 −9 ~ −19 K. 단열이면 부호가 바뀌므로 열손실 모델은 꼭 있어야 한다(Phase 2 교훈).</div>
+    <div class="callout"><b>유량이 가장 크다:</b> 같은 Z-pipe인데 유량 20 → 12 kg/s로 후반 온도차가 −6 → −15 K. 그래서 유량 계산(루프 운동량)을 먼저 붙였다.</div>
   </div>
 </section>
 
@@ -337,12 +383,13 @@
   <h2>남은 일</h2>
   <div class="card">
     <ul class="tight">
-      <li><b>루프 운동량:</b> <code>hydraulics()</code>의 L/A, 손실, 중력을 받아 유량을 계산 (가장 큰 영향 인자)</li>
-      <li><b>EM 펌프:</b> 펌프 부품의 양정을 S4 구간에 더하기 (SHRT-45R)</li>
-      <li><b>상부 플레넘:</b> 완전 혼합 대신 지연과 벽 열전달 (Phase 2 교훈)</li>
+      <li><b>루프 운동량:</b> 완료. <code>hydraulics()</code>의 L/A 126.2 m⁻¹, 손실, 중력이 유량 계산에 들어간다 (<code>components/loop_momentum/README.md</code>)</li>
+      <li><b>EM 펌프:</b> 펌프 부품에 들어가 있음. SHRT-45R 계통 계산 때 S4 구간 양정으로 확인</li>
+      <li><b>상부 플레넘:</b> 완료. 2구역 혼합 2.67 m³ (상부 플레넘 페이지). 남은 것은 열성층</li>
+      <li><b>저온풀:</b> 완료. 24층 성층 모델, Z-pipe 칸마다 그 높이의 층 온도를 바깥 온도로 쓴다</li>
       <li><b>역류:</b> 지금은 막아둠. SHRT-17과 45R에서는 유량이 계속 양수</li>
     </ul>
-    <p style="font-size:13px;color:var(--sub);margin:12px 0 0">파일: <code>zpipe.py</code> (모델, 검산), <code>README.md</code> (상세 근거), <code>노드표/</code>, <code>스크립트/zpipe_sensitivity.py</code>, <code>스크립트/make_zpipe_figures.py</code>, <code>도면/</code>. IHX 페이지: <code>components/ihx/09_결과정리.html</code></p>
+    <p style="font-size:13px;color:var(--sub);margin:12px 0 0">파일: <code>zpipe.py</code> (모델, 검산), <code>README.md</code> (상세 근거), <code>노드표/</code>, <code>스크립트/zpipe_sensitivity.py</code>, <code>스크립트/make_zpipe_figures.py</code> (그림 5장), <code>도면/</code>. IHX 페이지: <code>components/ihx/09_결과정리.html</code></p>
   </div>
 </section>
 

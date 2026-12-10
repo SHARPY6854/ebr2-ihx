@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EBR-II 상부 플레넘 결과 정리</title>
+<meta name="claude:search" content="EBR-II 상부(출구) 플레넘 2구역 혼합 모델 결과 정리. 사양서 형상, 노드 구조, 식, 가정, SHRT-17 노심 위 온도 실측 비교, 펌프 유량 영향, 민감도, 자체 검산.">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #111827; --sub: #4b5563; --mute: #6b7280;
+    --line: #e5e7eb; --hot: #dc2626; --cold: #2563eb; --ok: #15803d; --warn: #b45309;
+    --accent: #1e3a5f;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    line-height: 1.6; font-size: 15px; overflow-x: clip; }
+  header { background: var(--accent); color: #fff; padding: 40px 24px 32px; }
+  header .wrap { max-width: 1080px; margin: 0 auto; }
+  header .eyebrow { font-size: 13px; opacity: .75; }
+  header h1 { margin: 6px 0 8px; font-size: 30px; line-height: 1.25; }
+  header p { margin: 0; opacity: .88; max-width: 780px; }
+  nav { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.95);
+    border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+  nav .wrap { max-width: 1080px; margin: 0 auto; display: flex; gap: 4px; overflow-x: auto; padding: 0 16px; }
+  nav a { padding: 12px 12px; color: var(--sub); text-decoration: none; font-size: 14px; white-space: nowrap;
+    border-bottom: 2px solid transparent; }
+  nav a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 64px; }
+  section { margin-bottom: 40px; scroll-margin-top: 56px; }
+  h2 { font-size: 22px; margin: 0 0 4px; }
+  h2 .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--accent);
+    background: #e8eef6; border-radius: 999px; padding: 2px 10px; margin-left: 8px; vertical-align: middle; }
+  h3 { font-size: 16px; margin: 0 0 8px; }
+  .lead { color: var(--sub); margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .grid { display: grid; gap: 14px; }
+  .kpis { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .kpi .label { font-size: 13px; color: var(--mute); }
+  .kpi .value { font-size: 28px; font-weight: 700; margin: 2px 0; font-variant-numeric: tabular-nums; }
+  .kpi .value small { font-size: 15px; font-weight: 500; color: var(--sub); }
+  .kpi .note { font-size: 13px; color: var(--sub); }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 6px; padding: 1px 8px; white-space: nowrap; }
+  .b-ok { background: #dcfce7; color: var(--ok); }
+  .b-warn { background: #fef3c7; color: var(--warn); }
+  .b-info { background: #e0e7ff; color: #3730a3; }
+  .steps { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .step { border-top: 3px solid var(--accent); }
+  .step .n { font-size: 12px; color: var(--mute); font-weight: 600; }
+  .step h3 { margin: 2px 0 6px; }
+  .step p { margin: 0; font-size: 14px; color: var(--sub); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+  th { background: #f3f4f6; color: var(--sub); font-weight: 600; font-size: 13px; }
+  th:first-child, td:first-child { text-align: left; }
+  tr.hl td { background: #f0f7ff; font-weight: 600; }
+  .tbl { overflow-x: auto; }
+  .left td, .left th { text-align: left; }
+  figure { margin: 0; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+  figcaption { font-size: 13px; color: var(--mute); margin-top: 6px; }
+  .two { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  @media (max-width: 820px) { .two { grid-template-columns: minmax(0,1fr); } }
+  ul.tight, ol.tight { margin: 8px 0 0; padding-left: 20px; }
+  ul.tight li, ol.tight li { margin: 4px 0; }
+  .callout { border-left: 4px solid var(--warn); background: #fffbeb; padding: 12px 16px; border-radius: 0 8px 8px 0; font-size: 14px; }
+  .callout.ok { border-left-color: var(--ok); background: #f0fdf4; }
+  .callout.info { border-left-color: var(--accent); background: #eef3f9; }
+  .eq { font-family: Consolas, "D2Coding", monospace; font-size: 14px; background: #f8fafc; border: 1px solid var(--line);
+    border-radius: 8px; padding: 12px 14px; overflow-x: auto; white-space: pre; line-height: 1.7; }
+  code { font-family: Consolas, "D2Coding", monospace; font-size: 13px; background: #f3f4f6; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .hot { color: var(--hot); font-weight: 600; } .cold { color: var(--cold); font-weight: 600; }
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; align-items: stretch; }
+  .flow div { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 13px; text-align: center; }
+  .flow div b { display: block; font-size: 14px; color: var(--ink); }
+  .flow .me { border: 2px solid var(--hot); background: #fff5f5; }
+  .flow .ihx { border: 2px solid var(--accent); background: #f0f5fb; }
+  footer { text-align: center; color: var(--mute); font-size: 13px; padding: 24px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">SMR 안전해석 팀프로젝트 / 상부 플레넘 파트</div>
+    <h1>EBR-II 상부 플레넘 결과 정리</h1>
+    <p>노심 출구와 Z-pipe 사이 2.67 m³를 완전 혼합 탱크 2개로 풀었다. SHRT-17 노심 위 온도 실측과 RMSE 10.5 K (체적 없던 예전 32 K), 펌프 정지 직후 유량도 실측에 가까워졌다.</p>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#summary">요약</a>
+  <a href="#why">왜 필요</a>
+  <a href="#model">모델</a>
+  <a href="#assume">가정</a>
+  <a href="#data">실측 비교</a>
+  <a href="#check">검산</a>
+  <a href="#sens">민감도</a>
+  <a href="#next">남은 일</a>
+</div></nav>
+
+<main>
+
+<section id="summary">
+  <h2>한 줄 요약</h2>
+  <p class="lead">노심에서 나온 뜨거운 소듐은 바로 Z-pipe로 가지 않고, 노심 위 플레넘(약 2.7 m³)에 잠깐 머물며 섞인다. 이 "머무는 시간"을 넣었더니 노심 위 온도가 실측과 맞고, 펌프 정지 직후 유량도 실측에 가까워졌다.</p>
+  <div class="grid kpis">
+    <div class="card kpi"><div class="label">노심 위 온도 vs 실측</div><div class="value">10.5 <small>K</small></div><div class="note">20~900 s RMSE. 체적 없던 예전 모델 32.2 K</div></div>
+    <div class="card kpi"><div class="label">펌프 #2 유량 60~900 s</div><div class="value">1.11 <small>kg/s</small></div><div class="note">RMSE. 예전 1.85. 60~100 s 유량 6~7 → 4.1~4.3 (실측 3.4~3.5)</div></div>
+    <div class="card kpi"><div class="label">부피</div><div class="value">2.67 <small>m³</small></div><div class="note">구역 A 1.11 + 구역 B 1.56. 정격 유량에서 5 s, 자연순환 12 kg/s에서 190 s 머문다</div></div>
+    <div class="card kpi"><div class="label">자체 검산</div><div class="value">7 / 7</div><div class="note">부피, 정상상태, 해석해, 에너지 보존 2건, 극한, 역류 <span class="badge b-ok">모두 통과</span></div></div>
+  </div>
+</section>
+
+<section id="why">
+  <h2>왜 필요한가</h2>
+  <p class="lead">예전 계통 계산에는 상부 플레넘이 없었다. 노심 출구 온도가 그대로 Z-pipe 입구가 됐다.</p>
+  <div class="grid two">
+    <div class="callout"><b>문제 1: 온도가 너무 빨리, 너무 높이 튄다.</b> SHRT-17에서 펌프가 멈추면 노심 출구가 50 s 무렵 크게 오른다. 체적이 없으면 이 뜨거운 소듐이 곧장 Z-pipe로 가서, Z-pipe 입구가 514 °C까지 올랐다. 실측 노심 위 온도는 125 s에 471 °C가 최대다.</div>
+    <div class="callout"><b>문제 2: 부력이 너무 일찍 생긴다.</b> Z-pipe(3.7 m 오름 다리)가 일찍 뜨거워지면 자연순환이 일찍, 세게 시작된다. 그래서 60~100 s 유량이 실측의 두 배 가까이 나왔다. ANL도 같은 진단을 했다(Sumner &amp; Moisseytsev 2015, 5.2절: 0차원 플레넘은 Z-pipe 입구 온도를 너무 빨리 올린다).</div>
+  </div>
+</section>
+
+<section id="model">
+  <h2>모델과 노드 <span class="tag">완전 혼합 탱크 2개 직렬</span></h2>
+  <figure class="card"><img src="도면/upper_plenum_nodalization.svg" alt="상부 플레넘 노드 구조"><figcaption>사양서 그림 5.2.4.1의 형상. 노심 출구 소듐이 구역 A(노심 바로 위 원통)로 들어가 섞이고, 구역 B(A를 둘러싼 고리)로 넘어가 섞인 뒤 옆면의 Z-pipe 입구로 나간다. 높이는 활성 노심 바닥 기준.</figcaption></figure>
+  <div class="grid two" style="margin-top:14px">
+    <div class="card">
+      <h3>식</h3>
+      <div class="eq">ρ V_A c_p dT_A/dt = ṁ c_p (T_in − T_A)
+ρ V_B c_p dT_B/dt = ṁ c_p (T_A − T_B) + h A_w (T_w − T_B)
+m_w c_w dT_w/dt  = h A_w (T_B − T_w)        (벽, 선택)
+
+T_in  = 노심 출구 온도
+T_A   → 실측 "core outlet"과 비교
+T_B   → Z-pipe 입구</div>
+      <p style="font-size:13px;color:var(--sub)">물성은 소듐 ρ(T), c_p(T) (공통 모듈). 시간적분은 후방 오일러라 시간간격에 상관없이 안정하다.</p>
+    </div>
+    <div class="card tbl"><table class="left">
+      <tr><th>항목</th><th>값</th><th>근거</th></tr>
+      <tr><td>구역 A</td><td>지름 1.727 m, 1.182 ~ 1.655 m, 1.108 m³</td><td>그림 5.2.4.1</td></tr>
+      <tr><td>구역 B</td><td>지름 1.727 ~ 2.311 m 고리, 0.814 ~ 1.655 m, 1.558 m³</td><td>그림 5.2.4.1</td></tr>
+      <tr><td>Z-pipe 입구</td><td>구역 B 옆면 1.182 m</td><td>그림 5.2.4.1</td></tr>
+      <tr><td>벽 (선택)</td><td>스테인리스 2.54 cm, 두 구역 겉면 12.2 m², h 기본 0</td><td>두께 가정, ANL h 50 → 700</td></tr>
+      <tr><td>수력</td><td>0.3429 → 1.182 m 기둥은 노심 출구 온도, 플레넘 안은 드나드는 높이가 같아 중력 0</td><td>그림 5.2.4.1</td></tr>
+    </table></div>
+  </div>
+  <div class="callout" style="margin-top:14px"><b>사양서의 치수 함정.</b> 본문에는 "diameter 86.36 cm, 115.57 cm"라고 적혀 있지만, 그림 치수(1.727 m, 2.311 m)와 차폐체 지름(3.594 m)을 같이 보면 본문 값은 <b>반지름</b>이다. 지름으로 읽으면 부피가 4분의 1이 된다. 그림 값을 썼다.</div>
+</section>
+
+<section id="assume">
+  <h2>가정</h2>
+  <div class="card"><ul class="tight">
+    <li><b>각 구역은 완전 혼합.</b> 사양서는 배플 정보가 없다며 "Z-pipe 입구에서는 완전 혼합"을 권한다. 그래도 체적은 남겨야 한다(위의 이유).</li>
+    <li><b>열성층 없음.</b> 저유량에서 뜨거운 소듐이 위로 뜨고 차가운 소듐이 아래 깔리는 현상은 다루지 않는다. 남은 차이(아래 실측 비교)의 원인 후보.</li>
+    <li><b>2구역 나누는 법.</b> 사양서 그림의 원통/고리 경계를 그대로 썼다. 실제 흐름 경로(배플, 제어봉 구동관)는 모른다.</li>
+    <li><b>역류 없음.</b> SHRT-17, 45R에서 노심 유량은 계속 양수라 필요 없다. 음수 유량이 오면 오류를 낸다.</li>
+    <li><b>차폐체 쪽 누설(61.5 gpm)</b>은 노심 출구 전에 빠져 저온풀 2.531 m 높이로 들어간다(계통 계산).</li>
+  </ul></div>
+</section>
+
+<section id="data">
+  <h2>실측 비교 <span class="tag">SHRT-17 노심 위 온도, 펌프 #2 유량</span></h2>
+  <p class="lead">실측 "core outlet"은 노심 위 열전대(Sumner &amp; Moisseytsev 2015, 그림 6 왼쪽)를 판독한 값이다(<code>실측/SHRT17_core_outlet_판독.csv</code>). 노심 집합체 출구 바로 위라 구역 A 온도와 비교한다.</p>
+  <figure class="card"><img src="도면/upper_plenum_shrt17.svg" alt="상부 플레넘 실측 비교"><figcaption>왼쪽: 실측(점), 구역 A(빨강), 구역 B = Z-pipe 입구(주황), 노심 출구(회색 점선, 노심 열용량 없음), 예전 Z-pipe 입구(연회색, 체적 없음). 오른쪽: 펌프 #2 유량. 체적을 넣으니 60~200 s 유량이 실측 쪽으로 내려왔다.</figcaption></figure>
+  <div class="card tbl" style="margin-top:14px"><table>
+    <tr><th>시각</th><th>실측 [°C]</th><th>구역 A [°C]</th><th>차이 [K]</th><th>설명</th></tr>
+    <tr><td>100 s</td><td>468.1</td><td>460.0</td><td>−8.1</td><td style="text-align:left">상승 구간, 약간 늦음</td></tr>
+    <tr class="hl"><td>125 s</td><td>470.9</td><td>469.1</td><td>−1.8</td><td style="text-align:left">실측 최대 시점</td></tr>
+    <tr><td>150 s</td><td>469.1</td><td>472.9</td><td>+3.8</td><td style="text-align:left">계산 최대 473 °C (실측 최대 471)</td></tr>
+    <tr><td>300 s</td><td>447.9</td><td>435.2</td><td>−12.7</td><td style="text-align:left">계산이 더 빨리 식음</td></tr>
+    <tr><td>895 s</td><td>411.1</td><td>400.5</td><td>−10.6</td><td style="text-align:left">후반 10 K 낮음</td></tr>
+  </table></div>
+  <div class="grid two" style="margin-top:14px">
+    <div class="callout ok"><b>최대값과 시점이 맞는다.</b> 체적이 없던 예전에는 50 s 무렵 514 °C로 튀었다. 2구역 모델은 150 s에 473 °C로 실측(125 s, 471 °C)과 가깝다.</div>
+    <div class="callout"><b>후반이 10 K 낮다.</b> 원인 후보: (1) 노심 열용량이 없어 노심 출구가 너무 빨리 식는다(노심 팀원 부분), (2) 후반 유량이 실측보다 약 0.7 kg/s 많아 더 식는다, (3) 열성층이 없다. 상부 플레넘만 고쳐서 해결할 문제는 아니다.</div>
+  </div>
+</section>
+
+<section id="check">
+  <h2>자체 검산 <span class="tag">python -m components.upper_plenum.upper_plenum</span></h2>
+  <div class="card tbl"><table class="left">
+    <tr><th>검산</th><th>결과</th><th></th></tr>
+    <tr><td>부피 (그림 치수)</td><td>A 1.108 + B 1.558 = 2.666 m³</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>정상상태 유지</td><td>입구 = 출구 = 723 K</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>1 K 계단 응답 vs 해석해 (탱크 2개 직렬)</td><td>60 s 계산 0.7431 K, 해석해 0.7431 K (τ_A 18.8 s, τ_B 26.4 s)</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>에너지 보존, 벽 없음</td><td>저장 변화 −5.7132 MJ, 순유입 −5.7154 MJ</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>에너지 보존, 벽 h 700</td><td>저장 변화 −4.4388 MJ, 순유입 −4.4406 MJ</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>체적 없음 모드</td><td>출구 = 입구 그대로 (예전 모델 재현)</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>역류</td><td>음수 유량이면 오류</td><td><span class="badge b-ok">통과</span></td></tr>
+  </table></div>
+</section>
+
+<section id="sens">
+  <h2>민감도 <span class="tag">SHRT-17 계통 계산</span></h2>
+  <p class="lead"><code>python components/upper_plenum/스크립트/plena_pool_study.py</code> (17케이스, 결과 <code>components/upper_plenum/plena_pool_결과.csv</code>). 나머지 부품은 기준 그대로.</p>
+  <div class="card tbl"><table>
+    <tr><th>케이스</th><th>구역 A RMSE [K]</th><th>구역 A 최대 [°C]</th><th>Z-pipe 입구 150 s [°C]</th><th>w2 60 s</th><th>w2 100 s</th><th>RMSE 60~900</th><th>RMSE 400~900</th></tr>
+    <tr class="hl"><td>기준: 2구역 (A 1.11 + B 1.56 m³)</td><td>10.5</td><td>473.1</td><td>421.4</td><td>4.32</td><td>4.06</td><td>1.11</td><td>0.88</td></tr>
+    <tr><td>예전: 체적 없음, 혼합 풀</td><td>32.2</td><td>513.9</td><td>442.0</td><td>6.05</td><td>7.17</td><td>1.85</td><td>0.47</td></tr>
+    <tr><td>상부만 2구역 (하부 없음, 혼합 풀)</td><td>11.0</td><td>473.1</td><td>421.5</td><td>4.32</td><td>4.06</td><td>1.11</td><td>0.87</td></tr>
+    <tr><td>1구역 (같은 부피 2.67 m³)</td><td>21.3</td><td>452.4</td><td>435.8</td><td>4.57</td><td>4.49</td><td>1.13</td><td>0.79</td></tr>
+    <tr><td>부피 ×0.5</td><td>19.8</td><td>491.4</td><td>461.6</td><td>4.57</td><td>4.51</td><td>1.29</td><td>0.61</td></tr>
+    <tr><td>부피 ×1.5</td><td>13.7</td><td>458.0</td><td>410.9</td><td>4.43</td><td>4.11</td><td>1.03</td><td>1.04</td></tr>
+    <tr><td>벽 열용량 h 50 W/m²K</td><td>10.6</td><td>472.7</td><td>422.9</td><td>4.33</td><td>4.07</td><td>1.13</td><td>0.90</td></tr>
+    <tr><td>벽 열용량 h 700 W/m²K (ANL SHRT-45R 값)</td><td>10.9</td><td>469.7</td><td>430.3</td><td>4.43</td><td>4.24</td><td>1.16</td><td>0.93</td></tr>
+  </table>
+  <p style="font-size:13px;color:var(--sub);margin:10px 0 0">w2는 펌프 #2 유량 [kg/s], RMSE는 실측 대비 [kg/s]. 실측 60 s 3.5, 100 s 3.4 kg/s.</p></div>
+  <div class="grid two" style="margin-top:14px">
+    <div class="callout ok"><b>2구역이 1구역보다 낫다.</b> 같은 부피라도 1구역은 노심 위 온도가 너무 무뎌진다(RMSE 21 K). 실측 열전대가 노심 바로 위에 있어 작은 구역 A가 필요하다.</div>
+    <div class="callout"><b>부피는 ±50 %에서 RMSE 10~20 K.</b> 부피를 키우면 초반 유량은 좋아지지만 400 s 이후가 나빠진다. 벽 열용량(h 50~700)은 영향이 작다(1 K 이내).</div>
+  </div>
+</section>
+
+<section id="next">
+  <h2>한계와 남은 일</h2>
+  <div class="card"><ul class="tight">
+    <li><b>열성층.</b> ANL은 SHRT-45R에서 상부 플레넘 성층이 중요하다고 봤다. 지금은 2구역 혼합. 필요하면 구역 A를 위/아래로 나누는 방법이 있다.</li>
+    <li><b>노심 열용량</b>이 들어오면(노심 팀원) 노심 출구의 50 s 튐이 줄어 이 비교를 다시 본다.</li>
+    <li><b>SHRT-45R</b>은 같은 모델로 다시 돌려 볼 예정.</li>
+  </ul></div>
+  <div class="card tbl" style="margin-top:14px"><table class="left">
+    <tr><th>파일</th><th>내용</th></tr>
+    <tr><td><code>upper_plenum.py</code></td><td><code>UpperPlenum(mode="two_zone"|"one_zone"|"none", volume_scale, wall_h_W_m2K)</code>, 자체 검산</td></tr>
+    <tr><td><code>스크립트/plena_pool_study.py</code></td><td>상부/하부 플레넘, 저온풀 민감도 17케이스와 그림 6장</td></tr>
+    <tr><td><code>plena_pool_결과.csv</code></td><td>케이스별 지표</td></tr>
+    <tr><td><code>../../실측/SHRT17_core_outlet_판독.csv</code></td><td>노심 위 온도 판독값</td></tr>
+    <tr><td><code>../../system.py</code></td><td><code>PrimarySystem(test, upper_mode="two_zone", upper_wall_h=0)</code></td></tr>
+  </table></div>
+</section>
+
+</main>
+<footer>기준 자료: ANL-ARC-226 Rev.1 (2012) 5.2.4절, Sumner &amp; Moisseytsev (NURETH-16, 2015). 2026-12-10 작성.</footer>
+</body>
+</html>

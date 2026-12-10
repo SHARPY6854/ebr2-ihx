@@ -1,7 +1,8 @@
 """Z-pipe 결과정리 페이지용 그림 3장 (SVG).
 
 실행: python components/zpipe/스크립트/make_zpipe_figures.py   (저장소 최상위에서)
-결과: components/zpipe/도면/zpipe_profile.svg, zpipe_cell.svg, zpipe_shrt17_transient.svg
+결과: components/zpipe/도면/zpipe_profile.svg, zpipe_cell.svg, zpipe_shrt17_transient.svg,
+      zpipe_nodalization.svg, zpipe_node_sensitivity.svg
 """
 import os
 import sys
@@ -21,6 +22,7 @@ FONT = 'font-family="Malgun Gothic, Apple SD Gothic Neo, sans-serif"'
 
 def save(name, w, h, body):
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" {FONT}>'
+           f'<style>text{{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}}</style>'
            f'<rect width="{w}" height="{h}" fill="#fff"/>{body}</svg>')
     with open(os.path.join(OUT, name), "w", encoding="utf-8") as f:
         f.write(svg)
@@ -104,10 +106,11 @@ def cell():
 
 
 # ---- 3) SHRT-17 결합 계산: Z-pipe 입구/출구 온도와 온도차 ------------------------------------
-def run(zkw, floor):
-    s = S.PrimarySystem("SHRT17")
+def run(zkw, flow="momentum"):
+    s = S.PrimarySystem("SHRT17", flow_model="momentum" if flow == "momentum" else "prescribed")
     s.c["zpipe"] = ZPipe(**zkw)
-    s.flow = PrescribedFlow("SHRT17", floor_fraction=floor)
+    if flow != "momentum":
+        s.flow = PrescribedFlow("SHRT17", floor_fraction=flow)
     s.init_steady()
     ts, Tin, Tout, Q = [0.0], [s.state["T_zpipe_in_K"]], [s.state["T_zpipe_out_K"]], [s.state["Q_zpipe_loss_W"]]
     t = 0.0
@@ -124,16 +127,16 @@ def run(zkw, floor):
 
 
 def transient():
-    base = run({}, 0.045)
-    adia = run({"heat_loss": False, "structure_heat_capacity": False}, 0.045)
-    low = run({}, 0.026)
+    base = run({})
+    adia = run({"heat_loss": False, "structure_heat_capacity": False})
+    old = run({}, 0.045)
     W, H = 900, 380
     out = []
     # 왼쪽: 온도 (기준 케이스)
     l, r, t, b = 60, 470, 30, 50
     sx = lambda x: l + (r - l) * x / 900          # noqa: E731
-    sy = lambda T: H - b - (H - t - b) * (T - 360) / (110)   # noqa: E731  360~470 °C
-    for TT in range(360, 471, 20):
+    sy = lambda T: H - b - (H - t - b) * (T - 360) / (160)   # noqa: E731  360~520 °C
+    for TT in range(360, 521, 40):
         out.append(f'<line x1="{l}" x2="{r}" y1="{sy(TT):.1f}" y2="{sy(TT):.1f}" stroke="{LINE}"/>'
                    f'<text x="{l-6}" y="{sy(TT)+4:.1f}" text-anchor="end" font-size="12" fill="{SUB}">{TT}</text>')
     for xx in range(0, 901, 300):
@@ -149,24 +152,110 @@ def transient():
     # 오른쪽: 온도차 세 케이스
     l2, r2 = 540, 880
     sx2 = lambda x: l2 + (r2 - l2) * x / 900     # noqa: E731
-    sy2 = lambda d: H - b - (H - t - b) * (d + 25) / 35          # noqa: E731  -25~+10 K
-    for dd in (-20, -10, 0, 10):
+    sy2 = lambda d: H - b - (H - t - b) * (min(max(d, -60), 30) + 60) / 90   # noqa: E731  -60~+30 K
+    for dd in (-60, -40, -20, 0, 20):
         out.append(f'<line x1="{l2}" x2="{r2}" y1="{sy2(dd):.1f}" y2="{sy2(dd):.1f}" stroke="{LINE if dd else "#9ca3af"}"/>'
                    f'<text x="{l2-6}" y="{sy2(dd)+4:.1f}" text-anchor="end" font-size="12" fill="{SUB}">{dd:+d}</text>')
     for xx in range(0, 901, 300):
         out.append(f'<text x="{sx2(xx):.1f}" y="{H-b+18}" text-anchor="middle" font-size="12" fill="{SUB}">{xx}</text>')
-    out.append(f'<text x="{(l2+r2)/2}" y="{H-12}" text-anchor="middle" font-size="12" fill="{SUB}">시간 [s] (200 s 이후)</text>'
+    out.append(f'<text x="{(l2+r2)/2}" y="{H-12}" text-anchor="middle" font-size="12" fill="{SUB}">시간 [s]</text>'
                f'<text x="{l2}" y="{t-12}" font-size="13" font-weight="bold" fill="{ACC}">출구 − 입구 [K]</text>')
-    for (ts_, Ti_, To_, _), col, lab in ((adia, "#9ca3af", "단열 (예전)"), (base, HOT, "기준"), (low, COLD, "유량 실측 수준")):
-        pts = " ".join(f"{sx2(x):.1f},{sy2(o-i):.1f}" for x, i, o in zip(ts_, Ti_, To_) if x >= 200)
+    for (ts_, Ti_, To_, _), col, lab in ((adia, "#9ca3af", "단열 (예전 Z-pipe)"), (base, HOT, "기준"), (old, COLD, "예전 임시 유량")):
+        pts = " ".join(f"{sx2(x):.1f},{sy2(o-i):.1f}" for x, i, o in zip(ts_, Ti_, To_) if x >= 5)
         out.append(f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="2.5"/>')
         yl = sy2(To_[-1] - Ti_[-1])
-        out.append(f'<text x="{r2-4}" y="{yl-7:.1f}" text-anchor="end" font-size="12" fill="{col}">{lab} {To_[-1]-Ti_[-1]:+.1f} K</text>')
+        out.append(f'<text x="{r2-4}" y="{yl + (-16 if col == "#9ca3af" else -7):.1f}" text-anchor="end" font-size="12" fill="{col}">{lab} {To_[-1]-Ti_[-1]:+.1f} K</text>')
     save("zpipe_shrt17_transient.svg", W, H, "".join(out))
     print(f"기준 900 s: 입구 {base[1][-1]-273.15:.2f}, 출구 {base[2][-1]-273.15:.2f} °C, 열손실 {base[3][-1]/1e6:.3f} MW")
+
+
+# ---- 4) 노드 구조도: 18칸을 두 줄로, 칸마다 Tf(소듐)와 Ts(배관), 저온풀로 가는 열 ------------------------
+def nodalization():
+    z = ZPipe(2)
+    W, H = 900, 470
+    out = ['<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">'
+           '<path d="M0 1L10 5L0 9z" fill="#dc2626"/></marker>'
+           '<marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">'
+           '<path d="M0 1L10 5L0 9z" fill="#2563eb"/></marker></defs>']
+    out.append(f'<text x="20" y="26" font-size="15" font-weight="bold" fill="{ACC}">Z-pipe 노드 구조 (18칸 x 온도 2개 = 상태변수 36개)</text>'
+               f'<text x="20" y="46" font-size="12" fill="{SUB}">칸 i: 흐르는 소듐 Tf,i 와 이중관 덩어리 Ts,i. Tf,i-1 -> Tf,i 상류 차분, Tf -R1- Ts -R2- 저온풀</text>')
+    cw, gap, x0 = 84, 10, 30
+    rows = [(list(range(0, 9)), 80, False), (list(range(9, 18)), 290, True)]
+    for idx, y0, rev in rows:
+        order = idx[::-1] if rev else idx
+        for k, i in enumerate(order):
+            c = z.cells[i]
+            x = x0 + k * (cw + gap)
+            em = c.region == "S4"
+            out.append(f'<text x="{x+cw/2}" y="{y0-8}" text-anchor="middle" font-size="12" fill="{WARN if em else SUB}">'
+                       f'{c.region}{" EM" if em else ""}</text>')
+            out.append(f'<rect x="{x}" y="{y0}" width="{cw}" height="40" rx="5" fill="#fee2e2" stroke="{HOT}"/>'
+                       f'<text x="{x+cw/2}" y="{y0+17}" text-anchor="middle" font-size="12" font-weight="bold" fill="#7f1d1d">Tf,{i+1}</text>'
+                       f'<text x="{x+cw/2}" y="{y0+32}" text-anchor="middle" font-size="11" fill="#7f1d1d">{c.L:.3f} m</text>')
+            out.append(f'<line x1="{x+cw/2}" x2="{x+cw/2}" y1="{y0+40}" y2="{y0+58}" stroke="#6b7280" stroke-width="2"/>'
+                       f'<text x="{x+cw/2+5}" y="{y0+53}" font-size="10" fill="{SUB}">R1</text>')
+            out.append(f'<rect x="{x}" y="{y0+58}" width="{cw}" height="34" rx="5" fill="#fef3c7" stroke="#d97706"/>'
+                       f'<text x="{x+cw/2}" y="{y0+79}" text-anchor="middle" font-size="12" font-weight="bold" fill="#78350f">Ts,{i+1}</text>')
+            out.append(f'<line x1="{x+cw/2}" x2="{x+cw/2}" y1="{y0+92}" y2="{y0+116}" stroke="#2563eb" stroke-width="2" marker-end="url(#ab)"/>'
+                       f'<text x="{x+cw/2+5}" y="{y0+108}" font-size="10" fill="{SUB}">R2</text>')
+            if k < len(order) - 1:
+                xa = x + cw if not rev else x + cw + gap
+                xb = x + cw + gap if not rev else x + cw
+                out.append(f'<line x1="{xa}" x2="{xb}" y1="{y0+20}" y2="{y0+20}" stroke="{HOT}" stroke-width="2" marker-end="url(#ar)"/>')
+        out.append(f'<rect x="{x0}" y="{y0+118}" width="{9*(cw+gap)-gap}" height="20" rx="4" fill="#dbeafe"/>'
+                   f'<text x="{x0+6}" y="{y0+132}" font-size="11" fill="#1e3a8a">저온풀 (T_pool, 매 스텝 system.py가 넣음) -> 칸별 열 합 = Q_to_pool</text>')
+    xe = x0 + 8 * (cw + gap) + cw
+    out.append(f'<path d="M{xe} 100 C {xe+40} 100 {xe+40} 310 {xe} 310" fill="none" stroke="{HOT}" stroke-width="2" marker-end="url(#ar)"/>')
+    out.append(f'<text x="{x0}" y="{H-12}" font-size="12" fill="{SUB}">입구: 칸 1 (상부 플레넘 출구 1.182 m)   출구: 칸 18 Tf = IHX 1차 입구 (4.908 m)   '
+               f'칸마다 2x2 식, 1번부터 차례로 풂</text>')
+    save("zpipe_nodalization.svg", W, H, "".join(out))
+
+
+# ---- 5) 노드 민감도: 9/18/36/72칸 -----------------------------------------------------------
+def node_sensitivity():
+    res = {n: run({"parts_per_region": p}) for n, p in ((9, 1), (18, 2), (36, 4), (72, 8))}
+    W, H, t, b = 900, 380, 32, 50
+    cols = {9: "#fbbf24", 18: HOT, 36: "#7c3aed", 72: "#111827"}
+    out = []
+    l, r = 60, 430
+    sx = lambda x: l + (r - l) * x / 300          # noqa: E731
+    sy = lambda d: H - b - (H - t - b) * (min(max(d, -130), 90) + 130) / 220   # noqa: E731  -130~+90
+    for dd in (-120, -80, -40, 0, 40, 80):
+        out.append(f'<line x1="{l}" x2="{r}" y1="{sy(dd):.1f}" y2="{sy(dd):.1f}" stroke="{LINE}"/>'
+                   f'<text x="{l-6}" y="{sy(dd)+4:.1f}" text-anchor="end" font-size="12" fill="{SUB}">{dd}</text>')
+    for xx in range(0, 301, 100):
+        out.append(f'<text x="{sx(xx):.1f}" y="{H-b+18}" text-anchor="middle" font-size="12" fill="{SUB}">{xx}</text>')
+    for n, (ts, Ti, To, _) in res.items():
+        pts = " ".join(f"{sx(x):.1f},{sy(o-i):.1f}" for x, i, o in zip(ts, Ti, To) if x <= 300)
+        out.append(f'<polyline points="{pts}" fill="none" stroke="{cols[n]}" stroke-width="{2.6 if n == 18 else 1.6}"/>')
+    out.append(f'<text x="{(l+r)/2}" y="{H-12}" text-anchor="middle" font-size="12" fill="{SUB}">시간 [s]</text>'
+               f'<text x="{l}" y="{t-14}" font-size="13" font-weight="bold" fill="{ACC}">출구 - 입구 [K], 0~300 s</text>')
+    for k, n in enumerate((9, 18, 36, 72)):
+        xx, yy = r - 170 + (k % 2) * 85, H - b - 40 + (k // 2) * 18
+        out.append(f'<line x1="{xx}" x2="{xx+20}" y1="{yy}" y2="{yy}" stroke="{cols[n]}" stroke-width="2.5"/>'
+                   f'<text x="{xx+25}" y="{yy+4}" font-size="12" fill="{SUB}">{n}칸</text>')
+    l2, r2 = 510, 880
+    sx2 = lambda x: l2 + (r2 - l2) * x / 900      # noqa: E731
+    sy2 = lambda d: H - b - (H - t - b) * d / 10   # noqa: E731  0~10 K
+    for dd in range(0, 11, 2):
+        out.append(f'<line x1="{l2}" x2="{r2}" y1="{sy2(dd):.1f}" y2="{sy2(dd):.1f}" stroke="{LINE}"/>'
+                   f'<text x="{l2-6}" y="{sy2(dd)+4:.1f}" text-anchor="end" font-size="12" fill="{SUB}">{dd}</text>')
+    for xx in range(0, 901, 300):
+        out.append(f'<text x="{sx2(xx):.1f}" y="{H-b+18}" text-anchor="middle" font-size="12" fill="{SUB}">{xx}</text>')
+    ref = res[72]
+    for n in (9, 18, 36):
+        ts, Ti, To, _ = res[n]
+        pts = " ".join(f"{sx2(x):.1f},{sy2(min(abs((o-i)-(o2-i2)), 10)):.1f}"
+                       for x, i, o, i2, o2 in zip(ts, Ti, To, ref[1], ref[2]))
+        out.append(f'<polyline points="{pts}" fill="none" stroke="{cols[n]}" stroke-width="{2.6 if n == 18 else 1.6}"/>')
+    out.append(f'<text x="{(l2+r2)/2}" y="{H-12}" text-anchor="middle" font-size="12" fill="{SUB}">시간 [s]</text>'
+               f'<text x="{l2}" y="{t-14}" font-size="13" font-weight="bold" fill="{ACC}">72칸 결과와의 차이 [K]</text>')
+    save("zpipe_node_sensitivity.svg", W, H, "".join(out))
 
 
 if __name__ == "__main__":
     profile()
     cell()
     transient()
+    nodalization()
+    node_sensitivity()

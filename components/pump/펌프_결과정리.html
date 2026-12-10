@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EBR-II 1차 펌프 결과 정리</title>
+<meta name="claude:search" content="EBR-II 1차 펌프 #1, #2 모델 결과 정리. 사양서 식 3.1~3.7 상사 수두 곡선, SHRT-17 회전수와 수두, 펌프 #2 회전수 보정, 영역 경계 섞기, 검산을 그림과 표로 설명한다.">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #111827; --sub: #4b5563; --mute: #6b7280;
+    --line: #e5e7eb; --hot: #dc2626; --cold: #2563eb; --ok: #15803d; --warn: #b45309;
+    --accent: #1e3a5f;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    line-height: 1.6; font-size: 15px; overflow-x: clip; }
+  header { background: var(--accent); color: #fff; padding: 40px 24px 32px; }
+  header .wrap { max-width: 1080px; margin: 0 auto; }
+  header .eyebrow { font-size: 13px; opacity: .75; }
+  header h1 { margin: 6px 0 8px; font-size: 30px; line-height: 1.25; }
+  header p { margin: 0; opacity: .88; max-width: 780px; }
+  nav { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.95);
+    border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+  nav .wrap { max-width: 1080px; margin: 0 auto; display: flex; gap: 4px; overflow-x: auto; padding: 0 16px; }
+  nav a { padding: 12px 12px; color: var(--sub); text-decoration: none; font-size: 14px; white-space: nowrap;
+    border-bottom: 2px solid transparent; }
+  nav a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 64px; }
+  section { margin-bottom: 40px; scroll-margin-top: 56px; }
+  h2 { font-size: 22px; margin: 0 0 4px; }
+  h2 .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--accent);
+    background: #e8eef6; border-radius: 999px; padding: 2px 10px; margin-left: 8px; vertical-align: middle; }
+  h3 { font-size: 16px; margin: 0 0 8px; }
+  .lead { color: var(--sub); margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .grid { display: grid; gap: 14px; }
+  .kpis { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .kpi .label { font-size: 13px; color: var(--mute); }
+  .kpi .value { font-size: 28px; font-weight: 700; margin: 2px 0; font-variant-numeric: tabular-nums; }
+  .kpi .value small { font-size: 15px; font-weight: 500; color: var(--sub); }
+  .kpi .note { font-size: 13px; color: var(--sub); }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 6px; padding: 1px 8px; white-space: nowrap; }
+  .b-ok { background: #dcfce7; color: var(--ok); }
+  .b-warn { background: #fef3c7; color: var(--warn); }
+  .b-info { background: #e0e7ff; color: #3730a3; }
+  .steps { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .step { border-top: 3px solid var(--accent); }
+  .step .n { font-size: 12px; color: var(--mute); font-weight: 600; }
+  .step h3 { margin: 2px 0 6px; }
+  .step p { margin: 0; font-size: 14px; color: var(--sub); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+  th { background: #f3f4f6; color: var(--sub); font-weight: 600; font-size: 13px; }
+  th:first-child, td:first-child { text-align: left; }
+  tr.hl td { background: #f0f7ff; font-weight: 600; }
+  .tbl { overflow-x: auto; }
+  .left td, .left th { text-align: left; }
+  figure { margin: 0; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+  figcaption { font-size: 13px; color: var(--mute); margin-top: 6px; }
+  .two { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  @media (max-width: 820px) { .two { grid-template-columns: minmax(0,1fr); } }
+  ul.tight, ol.tight { margin: 8px 0 0; padding-left: 20px; }
+  ul.tight li, ol.tight li { margin: 4px 0; }
+  .callout { border-left: 4px solid var(--warn); background: #fffbeb; padding: 12px 16px; border-radius: 0 8px 8px 0; font-size: 14px; }
+  .callout.ok { border-left-color: var(--ok); background: #f0fdf4; }
+  .callout.info { border-left-color: var(--accent); background: #eef3f9; }
+  .eq { font-family: Consolas, "D2Coding", monospace; font-size: 14px; background: #f8fafc; border: 1px solid var(--line);
+    border-radius: 8px; padding: 12px 14px; overflow-x: auto; white-space: pre; line-height: 1.7; }
+  code { font-family: Consolas, "D2Coding", monospace; font-size: 13px; background: #f3f4f6; padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .hot { color: var(--hot); font-weight: 600; } .cold { color: var(--cold); font-weight: 600; }
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; align-items: stretch; }
+  .flow div { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 13px; text-align: center; }
+  .flow div b { display: block; font-size: 14px; color: var(--ink); }
+  .flow .me { border: 2px solid var(--hot); background: #fff5f5; }
+  .flow .ihx { border: 2px solid var(--accent); background: #f0f5fb; }
+  footer { text-align: center; color: var(--mute); font-size: 13px; padding: 24px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">SMR 안전해석 팀프로젝트 / 펌프 파트</div>
+    <h1>EBR-II 1차 펌프 결과 정리</h1>
+    <p>펌프 담당 팀원의 수두 코드를 계통에 붙였다. 펌프는 회전수와 유량을 받아 수두(밀어주는 압력)를 돌려준다. 유량을 실제로 정하는 것은 <a href="../loop_momentum/루프운동량_결과정리.html" style="color:#fff">루프 운동량 페이지</a>다.</p>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#summary">요약</a>
+  <a href="#what">하는 일</a>
+  <a href="#curve">수두 곡선</a>
+  <a href="#speed">SHRT-17</a>
+  <a href="#scale">#2 보정</a>
+  <a href="#smooth">경계 섞기</a>
+  <a href="#check">검산</a>
+  <a href="#files">파일</a>
+</div></nav>
+
+<main>
+
+<section id="summary">
+  <h2>한 줄 요약</h2>
+  <p class="lead">펌프 부품은 "지금 이 회전수, 이 유량이면 펌프가 소듐을 얼마나 세게 밀어주나(수두)"를 답한다. 유량 자체는 루프 운동량 부품이 이 답을 받아 계산한다.</p>
+  <div class="grid kpis">
+    <div class="card kpi"><div class="label">정격점 (사양서)</div><div class="value">358.5 <small>kPa</small></div><div class="note">250.2 kg/s, 870 rpm에서 한 대 수두</div></div>
+    <div class="card kpi"><div class="label">SHRT-17 t = 0 운전점</div><div class="value">299.9 <small>kPa</small></div><div class="note">약 799 rpm, 233 kg/s. 실측 토출압 295.8 kPa와 +1.4 %</div></div>
+    <div class="card kpi"><div class="label">펌프 #2 회전수 보정</div><div class="value">×1.044</div><div class="note">CSV 그대로면 수두가 7 % 모자라 정상운전이 성립 안 함</div></div>
+    <div class="card kpi"><div class="label">멈추는 시각</div><div class="value">42 / 51 <small>s</small></div><div class="note">펌프 #1 / #2가 1~2 rpm으로 사실상 멈춘다. 이후 펌프는 흐름을 막는 저항</div></div>
+  </div>
+</section>
+
+<section id="what">
+  <h2>펌프가 하는 일</h2>
+  <p class="lead">EBR-II 1차측에는 기계식 원심 펌프 두 대(#1, #2)가 저온풀 소듐을 빨아 노심으로 밀어 넣는다. 보조 EM(전자기) 펌프는 Z-pipe에 붙어 있지만 SHRT-17에서는 꺼져 있다.</p>
+  <div class="grid steps">
+    <div class="card step"><div class="n">입력</div><h3>회전수 s(t)</h3><p>사양서 경계조건 CSV. SHRT-17은 펌프 전원이 끊겨 870 rpm에서 1~2 rpm으로 떨어진다 (#1은 42 s, #2는 51 s에 사실상 정지).</p></div>
+    <div class="card step"><div class="n">입력</div><h3>유량 w</h3><p>루프 운동량 부품이 매 스텝 넘겨준다. 수두는 유량에 따라서도 바뀐다.</p></div>
+    <div class="card step"><div class="n">출력</div><h3>수두 H(s, w)</h3><p>펌프가 만들어주는 압력 상승 [Pa]. 회전 중이면 양수, 멈추면 음수(흐름을 막는 저항).</p></div>
+    <div class="card step"><div class="n">선택</div><h3>EM 펌프, 축동력</h3><p>EM 펌프 압력 1.72 kPa × (I / 9000 A). 축동력 발열은 기본 끔.</p></div>
+  </div>
+</section>
+
+<section id="curve">
+  <h2>수두 곡선 <span class="tag">사양서 식 3.1 ~ 3.7</span></h2>
+  <p class="lead">팀원 코드(<code>팀원_원본/pump.py</code>의 <code>pump_head</code>)를 그대로 쓴다. NATDEMO 상사 법칙으로 회전수와 유량을 정격값으로 나눈 s, w로 쓴다.</p>
+  <figure class="card"><img src="도면/pump_head_curve.svg" alt="펌프 수두 곡선"><figcaption>회전수별 펌프 한 대 수두. 회전수가 떨어지면 곡선이 통째로 내려가고, 0 rpm이면 곡선 전체가 0 아래(저항)다. 435 rpm 곡선이 꺾이는 곳은 식 3.5의 영역 경계.</figcaption></figure>
+  <div class="grid two" style="margin-top:14px">
+    <div class="card">
+      <h3>식</h3>
+      <div class="eq">H / H_r = b1 s² + b2 s w + b3 (w/|w|) |w|^b4
+s = 회전수/870 rpm,  w = 유량/250.2 kg/s
+
+회전 중 (s > 0.55 w):  b3 = b3m, b4 = 1.9
+정지 회전자, 난류 (w > 0.06): b3 = b3t, b4 = 1.9
+정지 회전자, 층류 (w ≤ 0.06): b3 = b3ℓ, b4 = 1.0</div>
+    </div>
+    <div class="card tbl"><table>
+      <tr><th>계수</th><th>값</th><th>계수</th><th>값</th></tr>
+      <tr><td>b1</td><td>1.1740</td><td>b4t (난류)</td><td>1.9</td></tr>
+      <tr><td>b2</td><td>0.0818</td><td>b4ℓ (층류)</td><td>1.0</td></tr>
+      <tr><td>b3m (회전)</td><td>−0.2558</td><td>ε_m (영역 경계)</td><td>0.55</td></tr>
+      <tr><td>b3t (정지, 난류)</td><td>−0.5923</td><td>w_t (층류 경계)</td><td>0.06</td></tr>
+      <tr><td>b3ℓ (정지, 층류)</td><td>−0.0471</td><td>H_r</td><td>358,530 Pa</td></tr>
+    </table>
+    <p style="font-size:13px;color:var(--sub);margin:10px 0 0">정격 수두는 사양서의 "37.7 m"가 아니라 358,530 Pa를 쓴다. 37.7 m × 800 °F 소듐 밀도는 314 kPa라 서로 맞지 않는다(팀 자료조사 5장).</p></div>
+  </div>
+</section>
+
+<section id="speed">
+  <h2>SHRT-17 회전수와 수두 <span class="tag">0 ~ 60 s</span></h2>
+  <figure class="card"><img src="도면/pump_speed_shrt17.svg" alt="펌프 회전수와 수두"><figcaption>왼쪽: 회전수 경계조건. 오른쪽: 계산된 수두와 입구 플레넘 압력. 수두는 회전수의 제곱으로 떨어져 20 s면 정격의 3 % 아래가 된다. 그 뒤로 유량을 미는 힘은 부력이다(루프 운동량 페이지).</figcaption></figure>
+</section>
+
+<section id="scale">
+  <h2>펌프 #2 회전수 보정 <span class="tag">t = 0 맞추기</span></h2>
+  <p class="lead">사고 직전(t = 0)에는 두 펌프가 같은 입구 플레넘으로 밀어 넣으므로 "수두 − 배관 손실"이 두 펌프에서 같아야 한다.</p>
+  <div class="card tbl"><table>
+    <tr><th>펌프</th><th>CSV 회전수 [rpm]</th><th>그 회전수로 계산한 수두 [kPa]</th><th>실측 토출압 [kPa]</th><th>쓰는 회전수 [rpm]</th></tr>
+    <tr><td>#1</td><td>799.0</td><td>299.9</td><td>295.8</td><td>799.0 (그대로)</td></tr>
+    <tr class="hl"><td>#2</td><td>764.9</td><td>269.4</td><td>288.9</td><td>798.7 (×1.0442)</td></tr>
+  </table>
+  <p style="font-size:13px;color:var(--sub);margin:10px 0 0">두 펌프 유량은 거의 같다(사양서 표 5.3.1.1: 4352.6 / 4346.5 gpm). 그런데 CSV 회전수로는 #2 수두가 30 kPa 낮아, 같은 플레넘으로 같은 유량을 보낼 수 없다. 회전수 곡선의 모양은 그대로 두고 크기만 1.0442배 했다. ANL도 "펌프 #2 회전수 측정 보정이 틀렸을 수 있다"고 적었다(Sumner &amp; Moisseytsev 2015, 5.1절).</p></div>
+</section>
+
+<section id="smooth">
+  <h2>수치 처리: 영역 경계 섞기</h2>
+  <div class="callout info">식 3.5는 회전 영역과 정지 회전자 영역의 경계(s = 0.55 w)에서 값이 끊어진다. SHRT-17 약 45 s에 펌프 #2가 이 경계를 지나는데, 그 순간 수두가 약 0.7 kPa 뛰어서 루프 운동량식의 해가 없어졌다. 그래서 <code>smooth_head</code>가 경계 ±10 % 안에서만 두 식을 선형으로 섞는다. 경계 밖은 팀원 함수와 똑같고, 섞기 폭 0 / 10 / 20 %의 유량 차이는 0.01 kg/s 이내다(루프 운동량 페이지 민감도).</div>
+</section>
+
+<section id="check">
+  <h2>검산 <span class="tag">펌프 관련</span></h2>
+  <div class="card tbl"><table>
+    <tr><th>항목</th><th>결과</th><th>판정</th></tr>
+    <tr><td>정격점 수두 (870 rpm, 250.2 kg/s)</td><td>358,530 Pa</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>정지 회전자 125 kg/s (팀원 문서 −56.9 kPa)</td><td>−56.9 kPa</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>t = 0 펌프 #1 수두 vs 실측 토출압 295.8 kPa</td><td>299.9 kPa (+1.4 %)</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>펌프 #2 배율이 5 % 이내</td><td>1.0442</td><td><span class="badge b-ok">통과</span></td></tr>
+    <tr><td>경계 ±10 % 밖은 팀원 함수를 그대로 호출</td><td>코드상 같은 값</td><td><span class="badge b-ok">통과</span></td></tr>
+  </table></div>
+</section>
+
+<section id="files">
+  <h2>파일과 남은 일</h2>
+  <div class="grid two">
+    <div class="card tbl"><table class="left">
+      <tr><th>파일</th><th>내용</th></tr>
+      <tr><td><code>팀원_원본/pump.py</code></td><td>팀원 코드 원본 (PDF에서 그대로 옮김, 고치지 않음)</td></tr>
+      <tr><td><code>pump.py</code></td><td><code>PrimaryPumps</code>: 회전수 CSV, #2 배율, 경계 섞기, EM 펌프, 축동력</td></tr>
+      <tr><td><code>도면/</code></td><td><code>loop_momentum/스크립트/make_loop_figures.py</code>가 만든다</td></tr>
+    </table></div>
+    <div class="card"><ul class="tight">
+      <li>축동력 발열(펌프가 소듐을 데우는 열)은 기본 끔. 켜면 저온풀에 더한다.</li>
+      <li>SHRT-45R은 EM 펌프 전류 경계조건이 있으므로 그 시험에서 EM 펌프 항을 확인한다.</li>
+      <li>잠긴 회전자 손실(ANL은 K를 1.0 → 3.6으로 올림)은 영향이 작음을 확인했다.</li>
+    </ul></div>
+  </div>
+</section>
+
+</main>
+<footer>기준 자료: ANL-ARC-226 Rev.1 (2012), 팀원 pump.py. 2026-12-10 작성.</footer>
+</body>
+</html>

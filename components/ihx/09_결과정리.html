@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EBR-II IHX 모델 결과 정리</title>
+<meta name="claude:search" content="EBR-II 중간열교환기(IHX) 1D 대향류 모델의 결과 정리 페이지. 80층 노드 구조, 사용한 상관식과 물성, 코드 검산, 노드 민감도, 80층 노드표, SHRT-17 정상상태와 과도, SHRT-45R 유량 판정을 표와 그림으로 보여준다. 원자력 계통해석 V&amp;V 보고서.">
 <style>
   :root {
     --bg: #f6f7f9; --card: #ffffff; --ink: #111827; --sub: #4b5563; --mute: #6b7280;
@@ -66,6 +67,8 @@
   .hot { color: var(--hot); font-weight: 600; } .cold { color: var(--cold); font-weight: 600; }
   .files td { text-align: left; }
   footer { text-align: center; color: var(--mute); font-size: 13px; padding: 24px; }
+  .left td, .left th { text-align: left; }
+  code { overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -82,8 +85,11 @@
   <a href="#summary">핵심 결과</a>
   <a href="#steps">진행 단계</a>
   <a href="#model">모델</a>
+  <a href="#corr">상관식</a>
   <a href="#check">코드 검산</a>
   <a href="#steady">SHRT-17 정상상태</a>
+  <a href="#gridsens">노드 민감도</a>
+  <a href="#nodes">노드표</a>
   <a href="#transient">SHRT-17 과도</a>
   <a href="#shrt45r">SHRT-45R 유량</a>
   <a href="#next">남은 일</a>
@@ -136,7 +142,7 @@
   <p class="lead">1차측(<span class="hot">뜨거운 쪽</span>)은 튜브 바깥을 위에서 아래로, 2차측(<span class="cold">차가운 쪽</span>)은 튜브 안을 아래에서 위로 흐른다. 유효 전열길이 2.567 m를 80층으로 나눴다.</p>
   <div class="grid two">
     <figure class="card"><img src="도면/ihx_geometry_structure.svg" alt="IHX 구조도"><figcaption>IHX 내부 구조와 실제 열교환 구간. 3D로 보려면 <a href="도면/ihx_3d_geometry.html">ihx_3d_geometry.html</a></figcaption></figure>
-    <figure class="card"><img src="도면/ihx_nodalization.svg" alt="80층 노달라이제이션"><figcaption>80층 노달라이제이션 (층 높이 3.21 cm)</figcaption></figure>
+    <figure class="card"><img src="도면/ihx_nodalization.svg" alt="80층 노달라이제이션"><figcaption>80층 노달라이제이션 (층 높이 3.21 cm). 층 j마다 1차 T1,j, 벽 Tw,j, 2차 T2,j 세 온도, 1차는 위 칸에서, 2차는 아래 칸에서 받는다(상류 차분). 상태변수 240개</figcaption></figure>
   </div>
   <div class="card" style="margin-top:14px">
     <div class="tbl"><table>
@@ -148,6 +154,28 @@
       <tr><td>시간 적분</td><td>후방 오일러 음해법</td><td>큰 시간간격에서도 발산 없음</td></tr>
     </table></div>
   </div>
+</section>
+
+<section id="corr">
+  <h2>상관식과 물성 <span class="tag">전부</span></h2>
+  <p class="lead">층마다 1차 → 벽 → 2차로 가는 열저항을 직렬로 더한다. 벽은 두께 중앙(기하평균 반경 r_m)에서 반으로 나눠 1차 쪽, 2차 쪽에 붙인다. T는 K.</p>
+  <div class="card tbl"><table class="left">
+    <tr><th>무엇</th><th>식</th><th>출처, 적용</th></tr>
+    <tr><td>소듐 밀도</td><td><code>ρ = 1004.23 − 0.21390 T − 1.1046×10⁻⁵ T²</code> kg/m³</td><td>SAS4A/SASSYS-1 12.13절 (계통 공통)</td></tr>
+    <tr><td>소듐 비열</td><td><code>cp = 1972.0 − 2.4560 T + 3.0921×10⁻³ T² − 1.7191×10⁻⁶ T³ + 3.7782×10⁻¹⁰ T⁴</code></td><td>SAS4A/SASSYS-1</td></tr>
+    <tr><td>소듐 열전도도</td><td><code>k = 110.45 − 6.5112×10⁻² T + 1.5430×10⁻⁵ T² − 2.4617×10⁻⁹ T³</code></td><td>SAS4A/SASSYS-1</td></tr>
+    <tr><td>소듐 점성</td><td><code>μ = 3.6522×10⁻⁵ + 0.16626/T − 45.6877/T² + 2.8733×10⁴/T³</code></td><td>SAS4A/SASSYS-1</td></tr>
+    <tr><td>304SS (튜브 벽)</td><td><code>k = 8.116 + 0.01618 T</code>, <code>cp = 469.44 + 0.13481 T</code>, <code>ρ = 7984.1 − 0.26506 T − 1.158×10⁻⁴ T²</code></td><td>ANL 물성</td></tr>
+    <tr class="hl"><td>1차측 (쉘측 봉다발, 기본)</td><td><code>Nu = 0.047 [1 − e^(−3.8(x−1))] (Pe^0.77 + 250)</code>, x = P/D = 1.30</td><td>Mikityuk (2009), P/D 1.1~1.95, Pe 30~5000. Dh1 16.29 mm</td></tr>
+    <tr><td>1차측 비교식</td><td>Ushakov <code>7.55x − 20x⁻¹³ + 0.041/x² · Pe^(0.56+0.19x)</code>, Schad-modified <code>(−16.15 + 24.96x − 8.55x²) Pe^0.3</code> (Pe ≤ 150은 Pe^0.3 대신 4.496)</td><td>민감도용 (열량 차이 0.1 % 안팎)</td></tr>
+    <tr class="hl"><td>2차측 (튜브 안, 기본)</td><td><code>Nu = 5.0 + 0.025 Pe^0.8</code></td><td>Seban-Shimazaki (1951), 벽온도 일정. Dh2 13.40 mm</td></tr>
+    <tr><td>2차측 비교식</td><td><code>Nu = 7.0 + 0.025 Pe^0.8</code></td><td>Lyon-Martinelli (1947), 열유속 일정 (열량 +0.5 %)</td></tr>
+    <tr class="hl"><td>튜브 벽 전도</td><td><code>R_1w = 1/(h1 A_o) + ln(r_o/r_m)/(2π k_w Δz N_t)</code>, <code>R_w2 = ln(r_m/r_i)/(2π k_w Δz N_t) + 1/(h2 A_i)</code>, <code>r_m = √(r_o r_i)</code></td><td>원통 벽 엄밀해, 튜브 N_t = 3,026개</td></tr>
+    <tr><td>마찰계수 (1차측)</td><td>층류 <code>64/Re</code> (Re ≤ 2000), 난류 Blasius <code>0.3164 Re^−0.25</code> (Re ≥ 4000), 사이 선형</td><td>정격 451 kg/s에서 1.0 kPa</td></tr>
+    <tr><td>국부손실, 중력</td><td><code>K_form = 0</code> (기본), <code>Σ ρ(T1,j) g Δz</code> (아래로 2.567 m)</td><td>루프 운동량 부력에 들어감</td></tr>
+    <tr><td>열전달 길이</td><td>active 2.567 m (4.939 → 2.372 m), full 3.137 m는 민감도</td><td>사양서 5.2.7절</td></tr>
+    <tr><td>시간적분</td><td>후방 오일러, 물성·h는 직전 온도 (반암시적), 1차/2차 상류 차분, 240개 식을 띠행렬로 한 번에</td><td>무조건 안정</td></tr>
+  </table></div>
 </section>
 
 <section id="check">
@@ -197,6 +225,122 @@
     </table></div>
     <p style="font-size:13px;color:var(--sub);margin:10px 0 0">상관식을 바꿔도 0.5% 이내. 격자와 전열길이가 결과에 더 큰 영향을 준다.</p>
   </div>
+</section>
+
+<section id="gridsens">
+  <h2>노드 민감도 <span class="tag">N = 10 ~ 320</span></h2>
+  <p class="lead">층 수를 바꿔 두 가지로 봤다. 단독(정상상태)에서는 열량이 바뀌고, 계통 결합(과도)에서는 노심 출력이 열량을 정하므로 온도가 바뀐다.</p>
+  <figure class="card"><img src="도면/ihx_node_sensitivity.svg" alt="IHX 노드 민감도"><figcaption>왼쪽: 단독 정상상태 열량. 층을 2배로 늘릴 때마다 오차가 절반(1차 정확도), N = 80은 수렴값(ε-NTU 해석해 57.49 MW)과 0.6 % 차이. 오른쪽: 계통 결합 과도(루프 운동량 유량, 상부 플레넘, 성층 저온풀)에서 IHX 1차 출구 온도. 차이는 자연순환으로 넘어가는 50~200 s에 몰려 있다.</figcaption></figure>
+  <div class="card tbl" style="margin-top:14px"><table>
+    <tr><th>N</th><th>t = 0 저온풀 [°C]</th><th>1차 출구 60 s</th><th>100 s</th><th>300 s</th><th>600 s</th><th>900 s</th><th>펌프 #2 900 s [kg/s]</th></tr>
+    <tr><td>20</td><td>356.92</td><td>317.73</td><td>306.13</td><td>301.50</td><td>299.23</td><td>292.97</td><td>6.27</td></tr>
+    <tr><td>40</td><td>354.61</td><td>309.28</td><td>302.39</td><td>300.57</td><td>299.11</td><td>292.63</td><td>6.31</td></tr>
+    <tr class="hl"><td>80 (기본)</td><td>353.52</td><td>304.76</td><td>301.26</td><td>300.43</td><td>299.08</td><td>292.45</td><td>6.34</td></tr>
+    <tr><td>160</td><td>352.99</td><td>302.76</td><td>301.02</td><td>300.40</td><td>299.06</td><td>292.36</td><td>6.35</td></tr>
+  </table>
+  <p style="font-size:13px;color:var(--sub);margin:10px 0 0">계통 결합에서는 IHX가 노심 출력 57.3 MW를 빼야 하므로, 층이 굵어 열전달이 약하게 계산되면 저온풀(노심 입구) 온도가 올라간다(사양서 351.56 °C보다 N = 20은 5.4 K, N = 80은 2.0 K 높음). N = 80과 160의 차이는 t = 0 저온풀 0.5 K, 60 s 1차 출구 2.0 K, 300 s 이후 0.1 K 이하다. 계산 시간은 N에 비례하고, N = 80 계통 900 s 계산이 약 3초다.</p></div>
+</section>
+
+<section id="nodes">
+  <h2>80층 노드표 <span class="tag">SHRT-17 t = 0</span></h2>
+  <p class="lead">계통 결합 정상상태(루프 운동량 포함). 높이는 노심 바닥 기준, 1층이 맨 위(1차 입구, 2차 출구). 전체 표는 <code>노드표/ihx_nodes_80.csv</code>.</p>
+  <div class="card tbl"><table>
+    <tr><th>층</th><th>높이 [m]</th><th>1차 T1 [°C]</th><th>벽 Tw [°C]</th><th>2차 T2 [°C]</th></tr>
+    <tr class="hl"><td>1</td><td>4.939 – 4.907</td><td>450.45</td><td>448.11</td><td>445.31</td></tr>
+    <tr><td>10</td><td>4.650 – 4.618</td><td>446.85</td><td>443.83</td><td>440.23</td></tr>
+    <tr><td>20</td><td>4.329 – 4.297</td><td>441.63</td><td>437.62</td><td>432.86</td></tr>
+    <tr><td>30</td><td>4.008 – 3.976</td><td>434.73</td><td>429.43</td><td>423.13</td></tr>
+    <tr><td>40</td><td>3.688 – 3.655</td><td>425.63</td><td>418.62</td><td>410.31</td></tr>
+    <tr><td>50</td><td>3.367 – 3.335</td><td>413.67</td><td>404.40</td><td>393.45</td></tr>
+    <tr><td>60</td><td>3.046 – 3.014</td><td>397.99</td><td>385.75</td><td>371.36</td></tr>
+    <tr><td>70</td><td>2.725 – 2.693</td><td>377.53</td><td>361.42</td><td>342.58</td></tr>
+    <tr class="hl"><td>80</td><td>2.404 – 2.372</td><td>351.03</td><td>329.92</td><td>305.38</td></tr>
+  </table>
+  <details style="margin-top:12px"><summary style="cursor:pointer;color:var(--accent);font-weight:600">80층 전체 보기</summary>
+    <div class="tbl"><table>
+      <tr><th>층</th><th>높이 [m]</th><th>1차 T1 [°C]</th><th>벽 Tw [°C]</th><th>2차 T2 [°C]</th></tr>
+      <tr><td>1</td><td>4.939 – 4.907</td><td>450.45</td><td>448.11</td><td>445.31</td></tr>
+      <tr><td>2</td><td>4.907 – 4.875</td><td>450.10</td><td>447.68</td><td>444.81</td></tr>
+      <tr><td>3</td><td>4.875 – 4.843</td><td>449.73</td><td>447.25</td><td>444.29</td></tr>
+      <tr><td>4</td><td>4.843 – 4.811</td><td>449.35</td><td>446.80</td><td>443.75</td></tr>
+      <tr><td>5</td><td>4.811 – 4.779</td><td>448.96</td><td>446.34</td><td>443.21</td></tr>
+      <tr><td>6</td><td>4.779 – 4.747</td><td>448.56</td><td>445.86</td><td>442.64</td></tr>
+      <tr><td>7</td><td>4.747 – 4.714</td><td>448.15</td><td>445.37</td><td>442.06</td></tr>
+      <tr><td>8</td><td>4.714 – 4.682</td><td>447.73</td><td>444.87</td><td>441.47</td></tr>
+      <tr><td>9</td><td>4.682 – 4.650</td><td>447.30</td><td>444.36</td><td>440.86</td></tr>
+      <tr><td>10</td><td>4.650 – 4.618</td><td>446.85</td><td>443.83</td><td>440.23</td></tr>
+      <tr><td>11</td><td>4.618 – 4.586</td><td>446.39</td><td>443.28</td><td>439.58</td></tr>
+      <tr><td>12</td><td>4.586 – 4.554</td><td>445.92</td><td>442.72</td><td>438.91</td></tr>
+      <tr><td>13</td><td>4.554 – 4.522</td><td>445.43</td><td>442.14</td><td>438.23</td></tr>
+      <tr><td>14</td><td>4.522 – 4.490</td><td>444.93</td><td>441.55</td><td>437.52</td></tr>
+      <tr><td>15</td><td>4.490 – 4.458</td><td>444.42</td><td>440.94</td><td>436.80</td></tr>
+      <tr><td>16</td><td>4.458 – 4.426</td><td>443.89</td><td>440.31</td><td>436.05</td></tr>
+      <tr><td>17</td><td>4.426 – 4.394</td><td>443.35</td><td>439.67</td><td>435.29</td></tr>
+      <tr><td>18</td><td>4.394 – 4.361</td><td>442.79</td><td>439.00</td><td>434.50</td></tr>
+      <tr><td>19</td><td>4.361 – 4.329</td><td>442.22</td><td>438.32</td><td>433.69</td></tr>
+      <tr><td>20</td><td>4.329 – 4.297</td><td>441.63</td><td>437.62</td><td>432.86</td></tr>
+      <tr><td>21</td><td>4.297 – 4.265</td><td>441.02</td><td>436.90</td><td>432.00</td></tr>
+      <tr><td>22</td><td>4.265 – 4.233</td><td>440.40</td><td>436.16</td><td>431.12</td></tr>
+      <tr><td>23</td><td>4.233 – 4.201</td><td>439.75</td><td>435.40</td><td>430.22</td></tr>
+      <tr><td>24</td><td>4.201 – 4.169</td><td>439.10</td><td>434.61</td><td>429.29</td></tr>
+      <tr><td>25</td><td>4.169 – 4.137</td><td>438.42</td><td>433.81</td><td>428.33</td></tr>
+      <tr><td>26</td><td>4.137 – 4.105</td><td>437.72</td><td>432.98</td><td>427.35</td></tr>
+      <tr><td>27</td><td>4.105 – 4.073</td><td>437.00</td><td>432.13</td><td>426.34</td></tr>
+      <tr><td>28</td><td>4.073 – 4.040</td><td>436.27</td><td>431.25</td><td>425.30</td></tr>
+      <tr><td>29</td><td>4.040 – 4.008</td><td>435.51</td><td>430.35</td><td>424.23</td></tr>
+      <tr><td>30</td><td>4.008 – 3.976</td><td>434.73</td><td>429.43</td><td>423.13</td></tr>
+      <tr><td>31</td><td>3.976 – 3.944</td><td>433.93</td><td>428.48</td><td>422.00</td></tr>
+      <tr><td>32</td><td>3.944 – 3.912</td><td>433.11</td><td>427.50</td><td>420.84</td></tr>
+      <tr><td>33</td><td>3.912 – 3.880</td><td>432.26</td><td>426.49</td><td>419.65</td></tr>
+      <tr><td>34</td><td>3.880 – 3.848</td><td>431.39</td><td>425.46</td><td>418.42</td></tr>
+      <tr><td>35</td><td>3.848 – 3.816</td><td>430.50</td><td>424.39</td><td>417.16</td></tr>
+      <tr><td>36</td><td>3.816 – 3.784</td><td>429.57</td><td>423.30</td><td>415.87</td></tr>
+      <tr><td>37</td><td>3.784 – 3.752</td><td>428.63</td><td>422.18</td><td>414.53</td></tr>
+      <tr><td>38</td><td>3.752 – 3.720</td><td>427.66</td><td>421.02</td><td>413.16</td></tr>
+      <tr><td>39</td><td>3.720 – 3.688</td><td>426.66</td><td>419.84</td><td>411.76</td></tr>
+      <tr><td>40</td><td>3.688 – 3.655</td><td>425.63</td><td>418.62</td><td>410.31</td></tr>
+      <tr><td>41</td><td>3.655 – 3.623</td><td>424.58</td><td>417.37</td><td>408.82</td></tr>
+      <tr><td>42</td><td>3.623 – 3.591</td><td>423.50</td><td>416.08</td><td>407.30</td></tr>
+      <tr><td>43</td><td>3.591 – 3.559</td><td>422.38</td><td>414.75</td><td>405.73</td></tr>
+      <tr><td>44</td><td>3.559 – 3.527</td><td>421.24</td><td>413.39</td><td>404.11</td></tr>
+      <tr><td>45</td><td>3.527 – 3.495</td><td>420.06</td><td>411.99</td><td>402.45</td></tr>
+      <tr><td>46</td><td>3.495 – 3.463</td><td>418.85</td><td>410.56</td><td>400.75</td></tr>
+      <tr><td>47</td><td>3.463 – 3.431</td><td>417.61</td><td>409.08</td><td>399.00</td></tr>
+      <tr><td>48</td><td>3.431 – 3.399</td><td>416.33</td><td>407.56</td><td>397.20</td></tr>
+      <tr><td>49</td><td>3.399 – 3.367</td><td>415.02</td><td>406.00</td><td>395.35</td></tr>
+      <tr><td>50</td><td>3.367 – 3.335</td><td>413.67</td><td>404.40</td><td>393.45</td></tr>
+      <tr><td>51</td><td>3.335 – 3.303</td><td>412.29</td><td>402.75</td><td>391.50</td></tr>
+      <tr><td>52</td><td>3.303 – 3.270</td><td>410.86</td><td>401.06</td><td>389.50</td></tr>
+      <tr><td>53</td><td>3.270 – 3.238</td><td>409.40</td><td>399.32</td><td>387.44</td></tr>
+      <tr><td>54</td><td>3.238 – 3.206</td><td>407.90</td><td>397.54</td><td>385.32</td></tr>
+      <tr><td>55</td><td>3.206 – 3.174</td><td>406.36</td><td>395.70</td><td>383.15</td></tr>
+      <tr><td>56</td><td>3.174 – 3.142</td><td>404.77</td><td>393.82</td><td>380.91</td></tr>
+      <tr><td>57</td><td>3.142 – 3.110</td><td>403.14</td><td>391.88</td><td>378.62</td></tr>
+      <tr><td>58</td><td>3.110 – 3.078</td><td>401.47</td><td>389.89</td><td>376.27</td></tr>
+      <tr><td>59</td><td>3.078 – 3.046</td><td>399.75</td><td>387.85</td><td>373.85</td></tr>
+      <tr><td>60</td><td>3.046 – 3.014</td><td>397.99</td><td>385.75</td><td>371.36</td></tr>
+      <tr><td>61</td><td>3.014 – 2.982</td><td>396.18</td><td>383.60</td><td>368.81</td></tr>
+      <tr><td>62</td><td>2.982 – 2.950</td><td>394.31</td><td>381.39</td><td>366.19</td></tr>
+      <tr><td>63</td><td>2.950 – 2.917</td><td>392.40</td><td>379.12</td><td>363.51</td></tr>
+      <tr><td>64</td><td>2.917 – 2.885</td><td>390.44</td><td>376.78</td><td>360.75</td></tr>
+      <tr><td>65</td><td>2.885 – 2.853</td><td>388.43</td><td>374.39</td><td>357.91</td></tr>
+      <tr><td>66</td><td>2.853 – 2.821</td><td>386.36</td><td>371.93</td><td>355.00</td></tr>
+      <tr><td>67</td><td>2.821 – 2.789</td><td>384.24</td><td>369.40</td><td>352.02</td></tr>
+      <tr><td>68</td><td>2.789 – 2.757</td><td>382.06</td><td>366.81</td><td>348.95</td></tr>
+      <tr><td>69</td><td>2.757 – 2.725</td><td>379.82</td><td>364.15</td><td>345.81</td></tr>
+      <tr><td>70</td><td>2.725 – 2.693</td><td>377.53</td><td>361.42</td><td>342.58</td></tr>
+      <tr><td>71</td><td>2.693 – 2.661</td><td>375.17</td><td>358.62</td><td>339.27</td></tr>
+      <tr><td>72</td><td>2.661 – 2.629</td><td>372.75</td><td>355.75</td><td>335.87</td></tr>
+      <tr><td>73</td><td>2.629 – 2.597</td><td>370.27</td><td>352.80</td><td>332.39</td></tr>
+      <tr><td>74</td><td>2.597 – 2.564</td><td>367.73</td><td>349.77</td><td>328.81</td></tr>
+      <tr><td>75</td><td>2.564 – 2.532</td><td>365.12</td><td>346.67</td><td>325.15</td></tr>
+      <tr><td>76</td><td>2.532 – 2.500</td><td>362.44</td><td>343.49</td><td>321.39</td></tr>
+      <tr><td>77</td><td>2.500 – 2.468</td><td>359.69</td><td>340.22</td><td>317.53</td></tr>
+      <tr><td>78</td><td>2.468 – 2.436</td><td>356.88</td><td>336.87</td><td>313.58</td></tr>
+      <tr><td>79</td><td>2.436 – 2.404</td><td>353.99</td><td>333.44</td><td>309.53</td></tr>
+      <tr><td>80</td><td>2.404 – 2.372</td><td>351.03</td><td>329.92</td><td>305.38</td></tr>
+    </table></div>
+  </details></div>
 </section>
 
 <section id="transient">
@@ -269,7 +413,7 @@
   <div class="card">
     <ul class="tight">
       <li><b>실측 비교:</b> 논문 그래프의 IHX 1차 입구 온도와 1차 유량을 디지타이징해 <code>--primary-csv</code>로 넣고 2차 출구 온도를 실측과 비교</li>
-      <li><b>계통 결합:</b> 노심, Z-pipe, 저온풀, 루프 운동량 파트와 연결 (<code>create_ihx</code>, <code>solve_ihx_steady</code>, <code>step_ihx</code>)</li>
+      <li><b>계통 결합:</b> 완료. <code>system.py</code>에서 Z-pipe 출구 → IHX 입구로 잇고, 루프 운동량이 IHX <code>hydraulics()</code>(L/A 4.04 m⁻¹, 마찰, 중력)를 쓴다. Z-pipe 페이지 참고</li>
       <li><b>저유량 열전달:</b> 유량 5% 수준에서 튜브측이 층류 영역에 들어가므로 Nu 하한 처리 검토</li>
       <li><b>팀 합의:</b> SHRT-45R 5474.5 gpm 채택, 304SS 물성식 통일, IHX 형상 손실계수</li>
       <li><b>확인 필요:</b> 1차측 출구 창 높이 2.372 m는 그림 판독값</li>
@@ -286,6 +430,7 @@
     <tr><td>SHRT-17 과도</td><td><code>스크립트/run_transient_shrt17.py</code> → <code>스크립트/transient_shrt17_results.csv</code></td></tr>
     <tr><td>SHRT-45R 유량 판정</td><td><code>스크립트/check_shrt45r_flow.py</code> → <code>스크립트/shrt45r_flow_check.json</code></td></tr>
     <tr><td>SHRT-45R 과도 비교</td><td><code>스크립트/run_transient_shrt45r.py</code> → <code>스크립트/transient_shrt45r_results.csv</code></td></tr>
+    <tr><td>노드 민감도, 80층 노드표</td><td><code>스크립트/ihx_node_study.py</code> → <code>스크립트/ihx_node_study_결과.csv</code>, <code>노드표/ihx_nodes_80.csv</code></td></tr>
     <tr><td>그림</td><td><code>도면/</code></td></tr>
     <tr><td>경계조건</td><td><code>경계조건_CSV/</code> (사양서 표 SI 변환 8개)</td></tr>
     <tr><td>자세한 설명</td><td><code>03</code>~<code>07</code> 문서, 쉬운 요약은 <code>08_단계설명.md</code></td></tr>
@@ -294,6 +439,6 @@
 
 </main>
 
-<footer>기준 자료: ANL-ARC-226 Rev.1 (2012). 수치는 2026-12-02 전체 스크립트 재실행 결과와 대조함.</footer>
+<footer>기준 자료: ANL-ARC-226 Rev.1 (2012). 수치는 2026-12-02 전체 스크립트 재실행 결과와 대조함. 상관식, 노드 민감도, 노드표는 2026-12-10 추가.</footer>
 </body>
 </html>

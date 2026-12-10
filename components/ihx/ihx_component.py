@@ -28,4 +28,10 @@ class IHXComponent:
         return float(self.last["T1_out_K"])
 
     def hydraulics(self, mdot_kg_s: float) -> Dict[str, float]:
-        return self.model.hydraulics(mdot_kg_s)
+        """ihx.py의 dp_grav는 크기(+)라서, 계통 규약(유동 방향 높이 변화 dz와 같은 부호)으로 바꾼다.
+        1차측은 4.939 m에서 2.372 m로 내려가므로 dz < 0, dp_grav < 0."""
+        h = dict(self.model.hydraulics(mdot_kg_s))
+        dz = self.model.z_bot - self.model.z_top
+        h["dz_m"] = dz
+        h["dp_grav_Pa"] = -abs(h["dp_grav_Pa"]) if dz < 0 else abs(h["dp_grav_Pa"])
+        return h
