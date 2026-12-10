@@ -38,7 +38,7 @@ FLOW_GPM_SHRT17: Dict[str, float] = {
     "pump_total": 8699.1,     # 1차 펌프 두 대 출구 합
     "lower_plenum": 8678.6,   # 하부 플레넘 입구
     "core_outlet": 8500.0,    # 노심 출구
-    "ihx_inlet": 8438.5,      # IHX 입구 = Z-pipe 유량으로 사용
+    "ihx_inlet": 8438.5,      # Z-pipe 유량: 노심 출구 - 원자로 덮개 누설 61.5 (§5.3.1). IHX 입구 누설 17.6은 Z-pipe 뒤
     "ihx_outlet": 8421.0,     # IHX 출구 = 튜브 번들 유량으로 사용
 }
 
