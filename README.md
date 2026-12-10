@@ -1,69 +1,61 @@
-# ebr2-ihx
+# EBR-II 1차계통 1D 열수력 코드
 
-SMR 안전해석 팀프로젝트. EBR-II 1차계통 1D 열수력 코드 중 **IHX(중간 열교환기)** 파트 작업 저장소.
+SMR 안전해석 팀프로젝트. EBR-II 1차계통 1D 열수력 코드를 Python으로 만들고 실제 원자로 시험 SHRT-17(보호 유량상실), SHRT-45R(무보호 유량상실)로 검증한다.
 
-- 대상 시험: SHRT-17 (보호 유량상실, PLOF) → SHRT-45R (무보호 유량상실, ULOF)
 - 기준 자료: ANL-ARC-226 Rev.1, *Benchmark Specifications and Data Requirements for EBR-II Shutdown Heat Removal Tests SHRT-17 and SHRT-45R* (2012)
+- 계통도: `도면/ebr2_primary_system.html` (브라우저로 열기)
 
----
+## 구조: 계통이 맨 위, 부품이 아래
 
-## 진행 현황
-
-| 단계 | 내용 | 상태 | 결과물 |
-|---|---|---|---|
-| **1단계** | IHX 1D 모델 설계서 및 노달라이제이션 작성 | 완료 | `03_IHX_모델_설계서.md`, `도면/ihx_nodalization.svg` |
-| **2단계** | 파이썬 모듈 `ihx.py` 구현 및 단위 검산 | 완료 | `ihx.py`, `04_IHX_코드_사용법_및_검산.md` |
-| **3단계** | SHRT-17 정상상태 점검 (기본 $N=80$: 57.18 MW, -0.2%; 격자 수렴 및 $\varepsilon$-NTU 대조 포함) | 완료 | `05_SHRT17_정상상태_점검.md`, `스크립트/check_steady_shrt17.py` |
-| **4단계** | IHX 모듈 과도 동작 시험 (SHRT-17 2차측 경계조건, 1차 입구 온도 고정, 0~900 s) | 완료 (실측 검증은 다음 단계) | `06_SHRT17_과도계산_결과.md`, `스크립트/run_transient_shrt17.py` |
-| **5단계** | SHRT-45R 2차측 초기 유량 판정 (`5474.5 gpm` 권장) 및 과도 보정 민감도 비교 | 완료 | `07_SHRT45R_초기유량_판정.md`, `스크립트/check_shrt45r_flow.py`, `스크립트/run_transient_shrt45r.py` |
-
----
-
-## 파일 및 폴더 구성
-
-| 경로 | 내용 |
-|---|---|
-| `01_프로젝트_컨텍스트.md` | 프로젝트 결정 사항, 물리 배경, 검증된 수치, 사양서 오류 정리. **먼저 읽을 것** |
-| `02_IHX_작업지시_프롬프트.md` | 단계별 작업 지시서 |
-| `03_IHX_모델_설계서.md` | **IHX 대향류 모델 설계서 (기본 80층, 유효 전열길이 2.567 m)** (구조도, 80층 노달라이제이션, 지배방정식, 물성식, 상관식, 수치해법) |
-| `04_IHX_코드_사용법_및_검산.md` | **`ihx.py` 입출력 설명, 타 파트 연결 예시, 단위 검산 결과** |
-| `05_SHRT17_정상상태_점검.md` | **SHRT-17 초기 정상상태 검증 결과 및 높이별 온도 분포 그래프** |
-| `06_SHRT17_과도계산_결과.md` | **IHX 모듈 과도 동작 시험 (0~900초) 결과 및 한계** |
-| `07_SHRT45R_초기유량_판정.md` | **SHRT-45R 2차측 초기 유량 불일치 판정 및 0~900초 보정 배율 민감도 비교** |
-| `ihx.py` | **IHX 1D 정상상태 및 과도 해석 파이썬 모듈** (외부 라이브러리 불필요) |
-| `도면/` | WebGL 3D CAD 단면 탐색기(`ihx_3d_geometry.html`), 구조도(`ihx_geometry_structure.svg`), 80층 노달라이제이션(`ihx_nodalization.svg`), 정상상태/과도/유량비교 그래프 |
-| `경계조건_CSV/` | 사양서 표를 SI 단위로 변환한 시간별 경계조건 8개 (원본 표 대조 완료) |
-| `스크립트/` | 형상(`ihx_geometry.json`), 도면 생성(`make_ihx_geometry_svg.py`, `make_nodalization_svg.py`), 3~5단계 실행 스크립트(`check_steady_shrt17.py`, `run_transient_shrt17.py`, `check_shrt45r_flow.py`, `run_transient_shrt45r.py`) |
-| `보고서/` | 노심, 펌프, 루프 운동량 자료조사 보고서 (docx, pdf) |
-
-### 경계조건 CSV 목록
-
-| 파일 | 원본 출처 (사양서) |
-|---|---|
-| `bc_ihx_secondary_flow_SHRT17.csv`, `bc_ihx_secondary_temp_SHRT17.csv` | 표 3.1.4.2.1~2, p.21 |
-| `bc_ihx_secondary_flow_SHRT45R.csv`, `bc_ihx_secondary_temp_SHRT45R.csv` | 표 3.2.4.2.1 p.36, 3.2.4.2.2 p.37 |
-| `bc_pump_speed_SHRT17.csv`, `bc_pump_speed_SHRT45R.csv` | 표 3.1.4.1.1 p.14, 3.2.4.1.1 p.29 |
-| `bc_power_SHRT17.csv` | 표 3.1.4.2.1, p.19 |
-| `bc_em_pump_current_SHRT45R.csv` | 표 3.2.4.1.2, p.31 |
-
-유량은 gpm 기준온도(1차측 800°F, 중간 루프 582°F)의 나트륨 밀도(SAS4A/SASSYS-1 식 12.13-5)로 질량유량 변환.
-
----
-
-## 바로 실행해 보기
-
-```bash
-python3 ihx.py                              # IHX 모듈 자체 단위 확인 및 물리 검산
-python3 스크립트/check_steady_shrt17.py     # 3단계: SHRT-17 정상상태 검증 및 그래프 생성
-python3 스크립트/run_transient_shrt17.py    # 4단계: IHX 모듈 과도 동작 시험 (SHRT-17, 0~900 s)
-python3 스크립트/check_shrt45r_flow.py      # 5단계: SHRT-45R 초기 유량 불일치 열수지 판정
-python3 스크립트/run_transient_shrt45r.py   # 5단계 확장: SHRT-45R 과도 구간(0~900 s) 보정 배율 비교
+```
+system.py                 계통 구동기: 부품을 흐름 순서대로 잇고 시간 진행
+연동_규약.md               부품이 지켜야 할 단위, 물성, 함수 모양, 유량/누설 기준
+01_프로젝트_컨텍스트.md     프로젝트 결정 사항, 물리 배경, 사양서 오류 목록
+경계조건_CSV/              사양서 표를 SI로 바꾼 시간표 (모든 부품 공통)
+도면/                      계통 전체 도면
+보고서/                    노심, 펌프, 루프 운동량 자료조사
+결과/                      system.py 계산 결과
+components/
+  common.py               공통 물성, 단위 변환, 유량 분배표, 경계조건 읽기
+  pump/                   1차 펌프 ×2
+  lower_plenum/           하부 플레넘
+  core/                   노심
+  upper_plenum/           상부 플레넘
+  zpipe/                  Z-pipe (팀원_원본/ 에 팀원 저장소 내용)
+  ihx/                    IHX (모델, 문서 02~09, 스크립트, 도면)
+  cold_pool/              저온풀
+  loop_momentum/          루프 운동량 (1차 유량 결정)
 ```
 
----
+흐름 순서: 저온풀 → 1차 펌프 → 하부 플레넘 → 노심 → 상부 플레넘 → Z-pipe → IHX → 저온풀
 
-## 주의 사항 및 참고 출처
+## 부품별 상태
 
-- 공개 저장소라서 원본 사양서 PDF(`ANL-ARC-226 Rev.1`), 벤치마크 논문(`NURETH-16`, `IAEA-TECDOC-1819`), 팀 내부 문서는 제외되어 있다.
-- SHRT-45R IHX 2차측 초기 유량 불일치(유량표 `5079.5 gpm` vs 초기조건 표 `5474.5 gpm`)는 5단계 열수지 검산 결과 **`5079.5 gpm`으로는 60 MW 열수지가 성립하지 않아(IHX 열량 60 MW, 입구 = 노심 혼합 출구 전제) `5474.5 gpm`(`302.82 kg/s`) 채택을 권장**한다 (`07_SHRT45R_초기유량_판정.md` 참고).
-- 펌프 정격 수두는 실측 토출압과 일치하는 358,530 Pa를 쓴다 (37.7 m 표기값과 불일치).
+| 부품 | 지금 쓰는 모델 | 상태 | 바꿀 것 |
+|---|---|---|---|
+| IHX | `ihx.py`: 80층 대향류 (1차, 벽, 2차), SAS4A 물성, Mikityuk/Seban 상관식 | **완료**, SHRT-17 정상상태 −0.2 % | Phase 2 실측 입력으로 단독 검증 |
+| Z-pipe | 단열 9칸 지연, 팀원 형상(11.652 m) 사용, 체류시간 약 2 s | 임시 | 팀원 코드 완성 시 열손실 UA, 손실계수 K, 높이 z(s) |
+| 노심 | 사양서 출력 시간표 + 열수지 (열용량 없음) | 임시 | 연료/피복관 열용량, SHRT-45R 점동특성 |
+| 상부 플레넘 | 즉시 완전 혼합 | 임시 | 체적, 열성층 |
+| 하부 플레넘, 펌프 | 온도 그대로 통과 | 임시 | 체적, 펌프 수두 |
+| 저온풀 | 340 m³ 완전 혼합 | 임시 | 성층, 부분 혼합 |
+| 루프 운동량 | 펌프 회전수 비례 + 4.5 % 하한 (가정) | 임시 | 운동량식으로 실제 유량 계산 |
+
+## 실행
+
+```bash
+python system.py                                  # 계통 결합 계산 (SHRT-17, 0~900 s) -> 결과/system_shrt17.csv
+python components/ihx/ihx.py                      # IHX 단독 검산 7항목
+python components/ihx/스크립트/check_steady_shrt17.py
+```
+
+## 현재 결합 계산 결과 (뼈대, SHRT-17)
+
+t = 0 정상상태: 출력 57.29 MW, IHX 열량 57.32 MW, 저온풀 351.96 °C (사양서 351.56 °C), IHX 1차 입구 450.80 °C.
+저온풀이 사양서보다 0.4 K 높은 이유는 뜨거운 누설 79 gpm(상부 플레넘 쪽 61.5, IHX 입구 17.5)이 IHX를 거치지 않고 저온풀로 가서, IHX가 같은 열을 빼려면 입구가 조금 더 뜨거워야 하기 때문이다.
+
+과도 결과는 임시 부품이 많아 **SHRT-17 예측이 아니라 연결 시험**이다. 실측 비교는 노심, 루프 운동량 부품이 들어온 뒤에 한다.
+
+## 공개 범위
+
+공개 저장소라서 원본 사양서 PDF, 벤치마크 논문, 팀 내부 자료는 넣지 않는다 (`.gitignore` 참고).

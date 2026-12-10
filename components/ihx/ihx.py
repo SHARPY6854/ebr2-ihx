@@ -20,7 +20,9 @@ from typing import Callable, Dict, List, Optional, Tuple
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_GEOM_PATH = os.path.join(BASE_DIR, "스크립트", "ihx_geometry.json")
-DEFAULT_BC_DIR = os.path.join(BASE_DIR, "경계조건_CSV")
+# 경계조건 CSV는 계통 전체가 함께 쓰므로 저장소 최상위 폴더에 둔다 (components/ihx -> 저장소 루트)
+REPO_ROOT = os.path.dirname(os.path.dirname(BASE_DIR))
+DEFAULT_BC_DIR = os.path.join(REPO_ROOT, "경계조건_CSV")
 GRAVITY = 9.80665  # 표준 중력가속도 [m/s^2]
 
 # 격자 기본값. 1차 상류 차분은 NTU(약 9)가 큰 이 IHX에서 수치 확산이 커서

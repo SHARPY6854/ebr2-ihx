@@ -34,7 +34,7 @@ def f_to_k(temp_f: float) -> float:
 
 def load_pump_coastdown_45r(mdot1_init: float, nc_floor_frac: float = 0.045) -> Callable[[float], float]:
     """사양서 표 3.2.4.1.1 (p.29) SHRT-45R 펌프 회전수 CSV 기반 1차 유량 감속 + 자연순환 하한(가정)."""
-    pump_csv = os.path.join(ROOT, "경계조건_CSV", "bc_pump_speed_SHRT45R.csv")
+    pump_csv = os.path.join(ihx.DEFAULT_BC_DIR, "bc_pump_speed_SHRT45R.csv")
     times, avg_rpm = [], []
     with open(pump_csv, encoding="utf-8") as f:
         for row in csv.DictReader(f):

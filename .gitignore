@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 .DS_Store
+
+# 팀원이 준 원본 중 공개하지 않을 자료
+components/zpipe/팀원_원본/Z-pipe.pdf

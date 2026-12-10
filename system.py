@@ -1,0 +1,188 @@
+"""EBR-II 1차계통 계통 구동기 (뼈대).
+
+부품을 흐름 순서대로 이어서 매 시간 스텝마다 돌린다.
+
+    저온풀 -> 1차 펌프 -> 하부 플레넘 -> 노심 -> 상부 플레넘 -> Z-pipe -> IHX -> 저온풀
+                 (누설은 각 위치의 온도로 저온풀에 바로 돌아간다)
+
+한 스텝 순서
+  1. 루프 운동량: 1차 펌프 유량 mdot(t)  (지금은 임시: 회전수 비례)
+  2. 위치별 유량 = 펌프 유량 x 표 5.3.1.1 비율 (누설 비율 일정 가정)
+  3. 흐름 순서대로 각 부품 step(dt, T_in, mdot, t) -> T_out 을 다음 부품의 입구로
+  4. 저온풀이 IHX 출구와 누설을 모두 받아 섞는다
+
+부품은 components/ 아래에 있고, 각자 같은 함수 모양을 지킨다 (연동_규약.md).
+팀원 코드가 오면 아래 build_components()에서 해당 임시 부품만 바꿔 끼운다.
+
+실행: python system.py            (SHRT-17, 0~900 s, 결과는 결과/system_shrt17.csv)
+     python system.py --t-end 100
+"""
+
+import argparse
+import csv
+import os
+import sys
+from typing import Dict, List
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+from components.cold_pool.cold_pool import ColdPool  # noqa: E402
+from components.common import FLOW_GPM_SHRT17, f_to_k, flow_fractions, k_to_c  # noqa: E402
+from components.core.core import Core  # noqa: E402
+from components.ihx.ihx_component import IHXComponent  # noqa: E402
+from components.loop_momentum.loop_momentum import PrescribedFlow  # noqa: E402
+from components.lower_plenum.lower_plenum import LowerPlenum  # noqa: E402
+from components.pump.pump import Pump  # noqa: E402
+from components.upper_plenum.upper_plenum import UpperPlenum  # noqa: E402
+from components.zpipe.zpipe_adiabatic import ZPipeAdiabatic  # noqa: E402
+
+T_POOL_SPEC_K = f_to_k(664.8)  # 사양서 SHRT-17 노심 입구 351.56 °C (표 3.1.1.1, p.9)
+
+
+def build_components(test: str) -> Dict[str, object]:
+    """흐름 순서의 부품 목록. 팀원 코드가 오면 여기서 바꿔 끼운다."""
+    return {
+        "pump": Pump(),
+        "lower_plenum": LowerPlenum(),
+        "core": Core(test),
+        "upper_plenum": UpperPlenum(),
+        "zpipe": ZPipeAdiabatic(),
+        "ihx": IHXComponent(test),
+    }
+
+
+class PrimarySystem:
+    def __init__(self, test: str = "SHRT17") -> None:
+        if test != "SHRT17":
+            raise NotImplementedError("뼈대는 SHRT-17만 준비됨 (SHRT-45R 위치별 유량표 추가 필요)")
+        self.c = build_components(test)
+        self.flow = PrescribedFlow(test)
+        self.frac = flow_fractions(FLOW_GPM_SHRT17)
+        self.pool = ColdPool(T_POOL_SPEC_K)
+        self.state: Dict[str, float] = {}
+
+    def flows(self, m_pump: float) -> Dict[str, float]:
+        return {k: m_pump * f for k, f in self.frac.items()}
+
+    def _march(self, T_pool: float, m: Dict[str, float], t: float, dt: float = 0.0) -> List[tuple]:
+        """흐름 순서대로 온도를 넘긴다. dt=0이면 정상상태, 아니면 과도 1스텝.
+        반환: 저온풀로 돌아가는 (유량, 온도) 목록."""
+        def run(name: str, T_in: float, mdot: float) -> float:
+            comp = self.c[name]
+            return comp.init_steady(T_in, mdot, t) if dt == 0.0 else comp.step(dt, T_in, mdot, t)
+
+        T_pump = run("pump", T_pool, m["pump_total"])
+        T_lp = run("lower_plenum", T_pump, m["lower_plenum"])
+        T_core = run("core", T_lp, m["core_outlet"])
+        T_up = run("upper_plenum", T_core, m["core_outlet"])
+        T_z = run("zpipe", T_up, m["ihx_inlet"])
+        T_ihx = run("ihx", T_z, m["ihx_outlet"])
+
+        ihx_res = self.c["ihx"].last
+        self.state = {
+            "T_pool_K": T_pool, "T_core_in_K": T_lp, "T_core_out_K": T_core,
+            "T_zpipe_out_K": T_z, "T_ihx1_out_K": T_ihx,
+            "T_ihx2_in_K": float(ihx_res["T2_in_K"]), "T_ihx2_out_K": float(ihx_res["T2_out_K"]),
+            "Q_ihx_W": float(ihx_res["Q_W"]), "P_core_W": self.c["core"].last_P_W,
+        }
+        # 저온풀로 돌아가는 흐름: IHX 번들 출구 + 누설 4곳 (표 5.3.1.1의 위치별 차이)
+        return [
+            (m["ihx_outlet"], T_ihx),
+            (m["pump_total"] - m["lower_plenum"], T_pump),     # 펌프-플레넘 사이 누설 (차가움)
+            (m["lower_plenum"] - m["core_outlet"], T_lp),      # 노심 우회 누설 (차가움)
+            (m["core_outlet"] - m["ihx_inlet"], T_up),         # 상부 플레넘/Z-pipe 쪽 누설 (뜨거움)
+            (m["ihx_inlet"] - m["ihx_outlet"], T_z),           # IHX 입구 누설, 번들 우회 (뜨거움)
+        ]
+
+    def init_steady(self, tol_K: float = 1e-6, max_iter: int = 200) -> int:
+        """t=0 정상상태: 저온풀 온도를 '돌아오는 흐름의 혼합온도'와 같아질 때까지 맞춘다."""
+        m = self.flows(self.flow.pump_flow(0.0))
+        T_pool = T_POOL_SPEC_K
+        for it in range(1, max_iter + 1):
+            T_ret = ColdPool.mixed_temperature(self._march(T_pool, m, 0.0))
+            if abs(T_ret - T_pool) < tol_K:
+                break
+            T_pool = T_ret
+        self.pool.T = T_pool
+        self._march(T_pool, m, 0.0)
+        return it
+
+    def step(self, dt: float, t_new: float) -> None:
+        m = self.flows(self.flow.pump_flow(t_new))
+        returns = self._march(self.pool.T, m, t_new, dt)
+        self.pool.step(dt, returns)
+        self.state["T_pool_K"] = self.pool.T
+        self.state["mdot_pump_kg_s"] = m["pump_total"]
+        self.state["mdot_ihx_kg_s"] = m["ihx_outlet"]
+
+
+def record(t: float, s: Dict[str, float]) -> Dict[str, float]:
+    return {
+        "time_s": round(t, 4),
+        "mdot_pump_kg_s": s.get("mdot_pump_kg_s", float("nan")),
+        "mdot_ihx_kg_s": s.get("mdot_ihx_kg_s", float("nan")),
+        "P_core_MW": s["P_core_W"] / 1e6,
+        "Q_ihx_MW": s["Q_ihx_W"] / 1e6,
+        "T_pool_C": k_to_c(s["T_pool_K"]),
+        "T_core_out_C": k_to_c(s["T_core_out_K"]),
+        "T_ihx1_in_C": k_to_c(s["T_zpipe_out_K"]),
+        "T_ihx1_out_C": k_to_c(s["T_ihx1_out_K"]),
+        "T_ihx2_in_C": k_to_c(s["T_ihx2_in_K"]),
+        "T_ihx2_out_C": k_to_c(s["T_ihx2_out_K"]),
+    }
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="EBR-II 1차계통 결합 계산 (뼈대)")
+    ap.add_argument("--test", default="SHRT17")
+    ap.add_argument("--t-end", type=float, default=900.0)
+    args = ap.parse_args()
+
+    sysm = PrimarySystem(args.test)
+    n_iter = sysm.init_steady()
+    s = sysm.state
+    m0 = sysm.flows(sysm.flow.pump_flow(0.0))
+    print("=" * 72)
+    print(f"[t = 0 정상상태] 저온풀 온도 맞춤 {n_iter}회 반복")
+    print(f"  노심 출력 {s['P_core_W']/1e6:.2f} MW / IHX 열량 {s['Q_ihx_W']/1e6:.2f} MW")
+    print(f"  저온풀(노심 입구) {k_to_c(s['T_pool_K']):.2f} °C  (사양서 351.56 °C)")
+    print(f"  노심 출구 = IHX 1차 입구 {k_to_c(s['T_core_out_K']):.2f} °C  (IHX 단독 계산 450.39 °C)")
+    print(f"  IHX 1차 출구 {k_to_c(s['T_ihx1_out_K']):.2f} °C, 2차 출구 {k_to_c(s['T_ihx2_out_K']):.2f} °C")
+    print(f"  펌프 {m0['pump_total']:.1f} kg/s, 노심 {m0['core_outlet']:.1f}, Z-pipe {m0['ihx_inlet']:.1f}, "
+          f"IHX 번들 {m0['ihx_outlet']:.1f} kg/s")
+    print(f"  Z-pipe 체류시간 {sysm.c['zpipe'].residence_time_s(m0['ihx_inlet']):.2f} s")
+
+    s["mdot_pump_kg_s"], s["mdot_ihx_kg_s"] = m0["pump_total"], m0["ihx_outlet"]
+    rows = [record(0.0, s)]
+    t = 0.0
+    while t < args.t_end - 1e-9:
+        dt = 0.1 if t < 100.0 - 1e-9 else 0.5
+        t = min(t + dt, args.t_end)
+        sysm.step(dt, t)
+        rows.append(record(t, sysm.state))
+
+    out_dir = os.path.join(ROOT, "결과")
+    os.makedirs(out_dir, exist_ok=True)
+    out_csv = os.path.join(out_dir, f"system_{args.test.lower()}.csv")
+    with open(out_csv, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: (f"{v:.6g}" if isinstance(v, float) else v) for k, v in r.items()})
+
+    print("-" * 72)
+    print(" 시각   펌프유량  출력    IHX열량  저온풀  노심출구  IHX1입구  IHX1출구  IHX2출구")
+    print("  [s]   [kg/s]   [MW]    [MW]     [°C]    [°C]      [°C]      [°C]      [°C]")
+    marks = {0, 5, 15, 30, 50, 100, 300, 600, 900}
+    for r in rows:
+        if r["time_s"] in marks:
+            print(f"{r['time_s']:5.0f} {r['mdot_pump_kg_s']:8.1f} {r['P_core_MW']:7.2f} {r['Q_ihx_MW']:7.2f} "
+                  f"{r['T_pool_C']:8.2f} {r['T_core_out_C']:8.2f} {r['T_ihx1_in_C']:9.2f} "
+                  f"{r['T_ihx1_out_C']:9.2f} {r['T_ihx2_out_C']:9.2f}")
+    print(f"결과 저장: {out_csv}")
+
+
+if __name__ == "__main__":
+    main()
