@@ -32,9 +32,9 @@ from components.cold_pool.cold_pool import ColdPool  # noqa: E402
 from components.common import FLOW_GPM_SHRT17, f_to_k, flow_fractions, k_to_c  # noqa: E402
 from components.core.core import Core  # noqa: E402
 from components.ihx.ihx_component import IHXComponent  # noqa: E402
-from components.loop_momentum.loop_momentum import PrescribedFlow  # noqa: E402
+from components.loop_momentum.loop_momentum import LoopMomentum, PrescribedFlow  # noqa: E402
 from components.lower_plenum.lower_plenum import LowerPlenum  # noqa: E402
-from components.pump.pump import Pump  # noqa: E402
+from components.pump.pump import PrimaryPumps  # noqa: E402
 from components.upper_plenum.upper_plenum import UpperPlenum  # noqa: E402
 from components.zpipe.zpipe import ZPipe  # noqa: E402
 
@@ -44,7 +44,7 @@ T_POOL_SPEC_K = f_to_k(664.8)  # 사양서 SHRT-17 노심 입구 351.56 °C (표
 def build_components(test: str) -> Dict[str, object]:
     """흐름 순서의 부품 목록. 팀원 코드가 오면 여기서 바꿔 끼운다."""
     return {
-        "pump": Pump(),
+        "pump": PrimaryPumps(test),
         "lower_plenum": LowerPlenum(),
         "core": Core(test),
         "upper_plenum": UpperPlenum(),
@@ -54,12 +54,14 @@ def build_components(test: str) -> Dict[str, object]:
 
 
 class PrimarySystem:
-    def __init__(self, test: str = "SHRT17") -> None:
+    def __init__(self, test: str = "SHRT17", flow_model: str = "momentum", **loop_kwargs) -> None:
         if test != "SHRT17":
             raise NotImplementedError("뼈대는 SHRT-17만 준비됨 (SHRT-45R 위치별 유량표 추가 필요)")
         self.c = build_components(test)
-        self.flow = PrescribedFlow(test)
         self.frac = flow_fractions(FLOW_GPM_SHRT17)
+        # momentum: 펌프 수두 + 손실 + 부력으로 유량 계산 / prescribed: 예전 임시 모델 (회전수 비례)
+        self.flow = (LoopMomentum(self.c["pump"], self.c, self.frac, **loop_kwargs)
+                     if flow_model == "momentum" else PrescribedFlow(test))
         self.pool = ColdPool(T_POOL_SPEC_K)
         self.state: Dict[str, float] = {}
 
@@ -109,15 +111,23 @@ class PrimarySystem:
             T_pool = T_ret
         self.pool.T = T_pool
         self._march(T_pool, m, 0.0)
+        if isinstance(self.flow, LoopMomentum):
+            self.flow.calibrate(T_pool, 0.0)     # t = 0 운전점에 펌프 #2 회전수 배율과 나머지 손실 계수를 맞춘다
         return it
 
     def step(self, dt: float, t_new: float) -> None:
-        m = self.flows(self.flow.pump_flow(t_new))
+        if isinstance(self.flow, LoopMomentum):
+            m_pump = self.flow.step(dt, t_new, self.pool.T)   # 직전 온도로 부력 계산 -> 새 유량
+        else:
+            m_pump = self.flow.pump_flow(t_new)
+        m = self.flows(m_pump)
         returns = self._march(self.pool.T, m, t_new, dt)
         self.pool.step(dt, returns, self.c["zpipe"].Q_to_pool_W)   # Z-pipe 벽으로 빠진 열도 저온풀로
         self.state["T_pool_K"] = self.pool.T
         self.state["mdot_pump_kg_s"] = m["pump_total"]
         self.state["mdot_ihx_kg_s"] = m["ihx_outlet"]
+        if isinstance(self.flow, LoopMomentum):
+            self.state.update(self.flow.diag)
 
 
 def record(t: float, s: Dict[str, float]) -> Dict[str, float]:
@@ -125,6 +135,10 @@ def record(t: float, s: Dict[str, float]) -> Dict[str, float]:
         "time_s": round(t, 4),
         "mdot_pump_kg_s": s.get("mdot_pump_kg_s", float("nan")),
         "mdot_ihx_kg_s": s.get("mdot_ihx_kg_s", float("nan")),
+        "w_pump1_kg_s": s.get("w1_kg_s", float("nan")),
+        "w_pump2_kg_s": s.get("w2_kg_s", float("nan")),
+        "buoyancy_kPa": s.get("B_Pa", float("nan")) / 1e3,
+        "P_plenum_kPa": s.get("P_plenum_Pa", float("nan")) / 1e3,
         "P_core_MW": s["P_core_W"] / 1e6,
         "Q_ihx_MW": s["Q_ihx_W"] / 1e6,
         "T_pool_C": k_to_c(s["T_pool_K"]),
@@ -142,9 +156,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="EBR-II 1차계통 결합 계산 (뼈대)")
     ap.add_argument("--test", default="SHRT17")
     ap.add_argument("--t-end", type=float, default=900.0)
+    ap.add_argument("--flow", default="momentum", choices=["momentum", "prescribed"])
     args = ap.parse_args()
 
-    sysm = PrimarySystem(args.test)
+    sysm = PrimarySystem(args.test, flow_model=args.flow)
     n_iter = sysm.init_steady()
     s = sysm.state
     m0 = sysm.flows(sysm.flow.pump_flow(0.0))
@@ -160,6 +175,14 @@ def main() -> None:
     print(f"  Z-pipe 체류시간 {sysm.c['zpipe'].residence_time_s(m0['ihx_inlet']):.2f} s")
 
     s["mdot_pump_kg_s"], s["mdot_ihx_kg_s"] = m0["pump_total"], m0["ihx_outlet"]
+    if isinstance(sysm.flow, LoopMomentum):
+        s.update(sysm.flow.diag)
+        d = sysm.flow.diag
+        print(f"  루프 보정: 플레넘 {d['P_plenum_Pa']/1e3:.1f} kPa = 노심 봉다발 {d['dp_core_Pa']/1e3:.1f} + Z-pipe "
+              f"{d['dp_zpipe_Pa']/1e3:.1f} + IHX {d['dp_ihx_Pa']/1e3:.1f} + 나머지 {d['dp_rest_Pa']/1e3:.1f} - 부력 "
+              f"{d['B_Pa']/1e3:.2f} kPa")
+        print(f"  펌프 #2 회전수 배율 {sysm.c['pump'].speed_scale[2]:.4f} (CSV 초기 764.9 rpm -> "
+              f"{d['s2_rpm']:.1f} rpm), 나머지 손실계수 {sysm.flow.R_rest:.4f} Pa/(kg/s)^2")
     rows = [record(0.0, s)]
     t = 0.0
     while t < args.t_end - 1e-9:
