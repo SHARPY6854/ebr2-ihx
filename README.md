@@ -44,7 +44,8 @@ components/
 
 ## 결과 페이지 (브라우저로 열기)
 
-- `결과/노드_전체.html` (계통 전체 노드 구조, 노드 표, 노심 연결 규약)
+- `결과/노드_전체.html` (계통 전체 노드 구조: 부품을 누르면 칸별 노드 그림, 노드 번호 100~700, 노드 표, 노심 연결 규약. 영어)
+- `결과/도면/nodalization.png`, `.svg` (보고서, 발표용 전체 노드 그림)
 - `components/ihx/09_결과정리.html`
 - `components/zpipe/Zpipe_결과정리.html`
 - `components/pump/펌프_결과정리.html`
